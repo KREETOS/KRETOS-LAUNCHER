@@ -276,9 +276,7 @@ impl Index {
                 // The registry has published a native mod with a `.hmod` name; accept both
                 // extensions so one such entry cannot make the whole index unreadable.
                 let extension_ok = match p.kind {
-                    Kind::NativeMod => {
-                        f.name.ends_with(".hnmod") || f.name.ends_with(".hmod")
-                    }
+                    Kind::NativeMod => f.name.ends_with(".hnmod") || f.name.ends_with(".hmod"),
                     _ => p
                         .kind
                         .extension()
