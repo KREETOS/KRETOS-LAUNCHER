@@ -2,6 +2,8 @@
 /target/
 **/__pycache__/
 *.py[cod]
+# Build and test output written to the repository root.
+/*.log
 /.venv/
 # Downloaded/decompiled game content and private profiling artifacts.
 *.jar
