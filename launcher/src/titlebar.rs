@@ -36,7 +36,7 @@ pub fn render(_theme: &Theme, _window: &Window) -> Option<Div> {
 /// Draw the launcher's Linux title bar when the platform uses client-side decorations.
 #[cfg(target_os = "linux")]
 pub fn render(theme: &Theme, window: &Window) -> Option<Div> {
-    use crate::{blocks, mark};
+    use crate::{blocks, brand_logo};
     use gpui::{div, prelude::*, px, Decorations, FontWeight, MouseButton};
 
     if matches!(window.window_decorations(), Decorations::Server) {
@@ -53,11 +53,8 @@ pub fn render(theme: &Theme, window: &Window) -> Option<Div> {
         .gap(px(8.))
         .px(px(12.))
         .on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move())
-        .child(mark(16., theme))
-        .child(
-            blocks::pixel(13., FontWeight::MEDIUM)
-                .child(horizon_launcher::backend::BRAND),
-        );
+        .child(brand_logo(18., theme))
+        .child(blocks::pixel(13., FontWeight::MEDIUM).child(horizon_launcher::backend::BRAND));
 
     let mut bar = div()
         .flex()
@@ -290,7 +287,7 @@ pub fn apply_appearance(_: &Window, _: Appearance) {}
 #[cfg(target_os = "windows")]
 mod windows {
     use super::*;
-    use crate::{blocks, mark};
+    use crate::{blocks, brand_logo};
     use gpui::{div, prelude::*, px, FontWeight, Stateful, WindowControlArea};
 
     const HEIGHT: f32 = 32.;
@@ -396,11 +393,8 @@ mod windows {
             .gap(px(8.))
             .px(px(12.))
             .window_control_area(WindowControlArea::Drag)
-            .child(mark(16., theme))
-            .child(
-            blocks::pixel(13., FontWeight::MEDIUM)
-                .child(horizon_launcher::backend::BRAND),
-        );
+            .child(brand_logo(18., theme))
+            .child(blocks::pixel(13., FontWeight::MEDIUM).child(horizon_launcher::backend::BRAND));
         Some(
             div()
                 .flex()

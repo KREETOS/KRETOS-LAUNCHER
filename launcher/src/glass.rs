@@ -1,5 +1,5 @@
 //! The glass look's plates (`.hzl-glass` and `.hzl-float` in the mockup): the scene behind,
-//! blurred and saturated, under a little white and the accent's dark violet, with round corners.
+//! blurred and saturated, under a little white and the accent's dark blue, with round corners.
 //!
 //! GPUI has no backdrop filter, but nothing sits under a plate except the scene (`scene.rs`), so
 //! each plate paints the matching piece of the scene's blurred copy ([`scene::Backdrop`]) with its

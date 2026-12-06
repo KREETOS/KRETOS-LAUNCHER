@@ -859,7 +859,7 @@ enum Cmd {
     /// newest to keep; "default" is 2), opening-animation on|off, proxy http://host:port
     /// ("default" removes it), while-playing stay|minimize|hide (what the window does while the game runs), language
     /// system|en|fr|ru|de|zh|es|uk|pl (the window's language; system follows the computer's), accent
-    /// violet|blue|teal|green|amber|red|pink, background PATH (a picture behind Home; "default"
+    /// blue|violet|teal|green|amber|red|pink, background PATH (a picture behind Home; "default"
     /// shows Horizon's landscape), native-profile performance|dev|release (the profile native
     /// mods build with: performance is incremental, dev rebuilds a mod quickest for a slow game,
     /// release is slowest to build and slightly faster to play)
@@ -1231,9 +1231,7 @@ fn library_allowed(library: &Value, os: &str) -> bool {
     };
     let mut allow = false;
     for rule in rules {
-        let matches = rule["os"]["name"]
-            .as_str()
-            .map_or(true, |name| name == os);
+        let matches = rule["os"]["name"].as_str().is_none_or(|name| name == os);
         if matches {
             allow = rule["action"].as_str() == Some("allow");
         }
@@ -1332,11 +1330,12 @@ fn version_command(action: VersionCmd, as_json: bool) -> Result<(), String> {
             let meta = minecraft_versions::metadata(version)?;
             let already = version_installed(&version.id, &version.sha1, &meta);
             if !already {
-                let folder = backend::download_version_for_owner(&version.id, &version.sha1, &|line| {
-                    if !as_json {
-                        eprintln!("{line}");
-                    }
-                })?;
+                let folder =
+                    backend::download_version_for_owner(&version.id, &version.sha1, &|line| {
+                        if !as_json {
+                            eprintln!("{line}");
+                        }
+                    })?;
                 if !version_installed(&version.id, &version.sha1, &meta) {
                     return Err(format!(
                         "Minecraft {} did not pass verification in {}",
@@ -1345,7 +1344,11 @@ fn version_command(action: VersionCmd, as_json: bool) -> Result<(), String> {
                     ));
                 }
             }
-            let status = if already { "Already Installed" } else { "Downloaded" };
+            let status = if already {
+                "Already Installed"
+            } else {
+                "Downloaded"
+            };
             if as_json {
                 json(serde_json::json!({
                     "id": version.id,

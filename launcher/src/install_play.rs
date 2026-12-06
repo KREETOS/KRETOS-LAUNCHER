@@ -6,12 +6,12 @@ use crate::new_instance::VersionList;
 use crate::plate::alpha;
 use crate::shell::{c, Action};
 use horizon_launcher::account::{self, Player};
-use theme::night;
 use horizon_launcher::instances;
 use horizon_launcher::java::{self, Need as JavaNeed};
 use horizon_launcher::loaders::Kind as LoaderKind;
 use horizon_launcher::minecraft_versions::{self, Kind as VersionKind};
 use serde_json::Value;
+use theme::night;
 
 /// Java runtime check for the chosen version.
 #[derive(Clone, Debug)]
@@ -19,7 +19,7 @@ pub(super) enum JavaState {
     Checking(String),
     Ready(JavaNeed),
     Missing(JavaNeed),
-    Installing(JavaNeed),
+    Installing,
     Error(String),
 }
 
@@ -53,13 +53,15 @@ impl Launcher {
     }
 
     fn install_current(&self) -> (String, String) {
-        let id = self.install_play.account.clone().unwrap_or_else(|| {
-            match &self.accounts.player() {
-                Player::Microsoft(uuid) => uuid.clone(),
-                Player::Offline(name) => format!("offline:{name}"),
-                Player::GameName => "game".to_string(),
-            }
-        });
+        let id =
+            self.install_play
+                .account
+                .clone()
+                .unwrap_or_else(|| match &self.accounts.player() {
+                    Player::Microsoft(uuid) => uuid.clone(),
+                    Player::Offline(name) => format!("offline:{name}"),
+                    Player::GameName => "game".to_string(),
+                });
         self.install_identities()
             .into_iter()
             .find(|(i, _)| *i == id)
@@ -148,7 +150,7 @@ impl Launcher {
         let Some(JavaState::Missing(need)) = self.install_play.java.clone() else {
             return;
         };
-        self.install_play.java = Some(JavaState::Installing(need.clone()));
+        self.install_play.java = Some(JavaState::Installing);
         let task = cx
             .background_executor()
             .spawn(async move { java::install(&need, &|_| {}) });
@@ -200,7 +202,8 @@ impl Launcher {
             _ => None,
         };
         let Some(version) = version.or_else(|| versions.map(|v| v.latest_release.clone())) else {
-            self.install_play.status = Some(tr("Mojang's version list is not available yet.").to_string());
+            self.install_play.status =
+                Some(tr("Mojang's version list is not available yet.").to_string());
             cx.notify();
             return;
         };
@@ -341,7 +344,13 @@ impl Launcher {
             .flex_col()
             .gap(px(8.))
             .child(caption("Install and play"))
-            .child(div().flex().gap(px(8.)).child(account_button).child(version_button))
+            .child(
+                div()
+                    .flex()
+                    .gap(px(8.))
+                    .child(account_button)
+                    .child(version_button),
+            )
             .child(div().flex().flex_wrap().gap(px(6.)).children(recent_chips));
 
         if self.install_play.show_versions {
@@ -368,16 +377,14 @@ impl Launcher {
                             .into_any_element()
                     })
                     .collect(),
-                VersionList::NotAsked | VersionList::Loading => vec![
-                    shell::text(night::UI, c(n.muted))
+                VersionList::NotAsked | VersionList::Loading => {
+                    vec![shell::text(night::UI, c(n.muted))
                         .child(tr("Asking Mojang for its versions…").to_string())
-                        .into_any_element(),
-                ],
-                VersionList::Failed(e) => vec![
-                    shell::text(night::UI, c(n.danger))
-                        .child(e.clone())
-                        .into_any_element(),
-                ],
+                        .into_any_element()]
+                }
+                VersionList::Failed(e) => vec![shell::text(night::UI, c(n.danger))
+                    .child(e.clone())
+                    .into_any_element()],
             };
             rows = rows.child(
                 div()
@@ -396,21 +403,26 @@ impl Launcher {
 
         let java_row: AnyElement = match &self.install_play.java {
             Some(JavaState::Ready(need)) => shell::text(night::CAPTION, c(n.muted))
-                .child(trf("Java {major}: ready", &[("major", &need.major.to_string())]))
+                .child(trf(
+                    "Java {major}: ready",
+                    &[("major", &need.major.to_string())],
+                ))
                 .into_any_element(),
             Some(JavaState::Missing(need)) => div()
                 .flex()
                 .items_center()
                 .gap(px(8.))
-                .child(
-                    shell::text(night::CAPTION, c(n.ink_soft)).child(
-                        trf("Java {major} is missing", &[("major", &need.major.to_string())]),
-                    ),
-                )
+                .child(shell::text(night::CAPTION, c(n.ink_soft)).child(trf(
+                    "Java {major} is missing",
+                    &[("major", &need.major.to_string())],
+                )))
                 .child(
                     button(
                         "install-java",
-                        trf("Install Java {major}", &[("major", &need.major.to_string())]),
+                        trf(
+                            "Install Java {major}",
+                            &[("major", &need.major.to_string())],
+                        ),
                         Kind::Secondary,
                         &t,
                     )
@@ -419,7 +431,7 @@ impl Launcher {
                     })),
                 )
                 .into_any_element(),
-            Some(JavaState::Installing(_)) => shell::text(night::CAPTION, c(n.muted))
+            Some(JavaState::Installing) => shell::text(night::CAPTION, c(n.muted))
                 .child(tr("Installing Java…").to_string())
                 .into_any_element(),
             Some(JavaState::Error(e)) => shell::text(night::CAPTION, c(n.danger))
@@ -430,21 +442,25 @@ impl Launcher {
                 .into_any_element(),
         };
 
-        let loader_buttons = [(None, "Vanilla"), (Some(LoaderKind::Fabric), "Fabric"), (Some(LoaderKind::Quilt), "Quilt")]
-            .into_iter()
-            .map(|(kind, label)| {
-                let on = self.install_play.loader == kind;
-                shell::action(
-                    format!("install-loader-{label}"),
-                    if on { Action::Raised } else { Action::Quiet },
-                    &t,
-                )
-                .child(shell::label(tr(label).to_string()))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.install_play.loader = kind;
-                    cx.notify();
-                }))
-            });
+        let loader_buttons = [
+            (None, "Vanilla"),
+            (Some(LoaderKind::Fabric), "Fabric"),
+            (Some(LoaderKind::Quilt), "Quilt"),
+        ]
+        .into_iter()
+        .map(|(kind, label)| {
+            let on = self.install_play.loader == kind;
+            shell::action(
+                format!("install-loader-{label}"),
+                if on { Action::Raised } else { Action::Quiet },
+                &t,
+            )
+            .child(shell::label(tr(label).to_string()))
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.install_play.loader = kind;
+                cx.notify();
+            }))
+        });
         rows = rows
             .child(caption("Java"))
             .child(java_row)
@@ -458,14 +474,13 @@ impl Launcher {
                     })),
             );
         if let Some(status) = &self.install_play.status {
-            rows = rows.child(
-                shell::text(night::CAPTION, c(n.danger))
-                    .child(status.clone()),
-            );
+            rows = rows.child(shell::text(night::CAPTION, c(n.danger)).child(status.clone()));
         }
-        rows.child(shell::text(night::CAPTION, c(n.muted)).child(
-            tr("The game files are downloaded from Mojang for your account the first time.")
-                .to_string(),
-        ))
+        rows.child(
+            shell::text(night::CAPTION, c(n.muted)).child(
+                tr("The game files are downloaded from Mojang for your account the first time.")
+                    .to_string(),
+            ),
+        )
     }
 }

@@ -1,8 +1,8 @@
 <p align="center"><strong>English</strong> · <a href="README.ru.md">Русский</a></p>
 
-<p align="center"><img src="docs/media/brand/lodestone-wordmark.svg" alt="Lodestone Launcher" width="460"></p>
+<p align="center"><img src="docs/media/brand/kretos-launcher.png" alt="KRETOS Launcher" width="128" height="128"></p>
 
-<h1 align="center">Lodestone Launcher</h1>
+<h1 align="center">KRETOS Launcher</h1>
 
 <p align="center">A Java-only Minecraft launcher built on Elyhorizon/Horizon, with Ely.by accounts, mods, resource packs and world backups.</p>
 
@@ -36,9 +36,9 @@
   <a href="https://github.com/horizon-rust/horizon"><b>Original Horizon</b></a>
 </p>
 
-## Lodestone Launcher (local build)
+## KRETOS Launcher (local build)
 
-This repository is **Lodestone Launcher** (formerly KRETOS-LAUNCHER), KREETOS's local build of
+This repository is **KRETOS Launcher**, KREETOS's local build of
 [Elyhorizon](https://github.com/kkerneldev/Elyhorizon), which is itself an
 independent fork of [Horizon](https://github.com/horizon-rust/horizon).
 All original Horizon, Elyhorizon and Ely.by credits and the MIT license below
@@ -57,6 +57,7 @@ Local changes on top of Elyhorizon `faf034f`:
 - a **Data packs** tab on the full Mods page too (Modrinth + world picker)
 - the mod registry index accepts a native mod published with a `.hmod` name (upstream registry bug)
 - **Java-only UI**: the Rust Edition tab and the built-in Horizon instances are hidden, with no Rust versions installed (source code kept intact)
+- **KRETOS branding**: blue accent, a blue night scene and the KRETOS **K** as the window/taskbar icon
 - **world backups** before each Play (last 5 kept) with **Back up now**, **Open backups** and **Restore latest**
 - an **update badge** on Java Home with one-click **Update all** for mods/packs
 - a **first-run setup wizard** (version → account → ready Java instance), replayable from Settings

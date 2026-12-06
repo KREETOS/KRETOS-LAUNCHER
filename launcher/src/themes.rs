@@ -2,15 +2,15 @@
 //! Home.
 //!
 //! An accent is a hue, and the player may pick any of them; seven hues have names, as shortcuts.
-//! Horizon's violet is the default. Another hue turns the violet tokens (`horizon_theme::Blocks`'
+//! KRETOS blue is the default. Another hue turns the blue tokens (`horizon_theme::Blocks`'
 //! accent and the main action's face, bevel and lip) to it, keeping their saturation and
-//! lightness, then darkens or lightens each just enough to read as well as the violet does: white
+//! lightness, then darkens or lightens each just enough to read as well as the blue does: white
 //! on the face at 4.5:1, the accent at 3:1 on every background.
 use horizon_theme::{contrast, Blocks};
 use std::path::{Path, PathBuf};
 
-/// An accent: a hue in degrees, or none for Horizon's violet, whose tokens are the palette's own
-/// and stay untouched.
+/// An accent: a hue in degrees, or none for KRETOS blue, whose tokens are the palette's own and
+/// stay untouched.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct Accent {
@@ -19,16 +19,17 @@ pub struct Accent {
 
 impl Default for Accent {
     fn default() -> Self {
-        Self::AMBER
+        Self::BLUE
     }
 }
 
 /// [`Accent::ALL`]'s names, in its order.
-const NAMES: [&str; 7] = ["violet", "blue", "teal", "green", "amber", "red", "pink"];
+const NAMES: [&str; 7] = ["blue", "violet", "teal", "green", "amber", "red", "pink"];
 
 impl Accent {
-    pub const VIOLET: Accent = Accent { hue: None };
-    pub const BLUE: Accent = Accent { hue: Some(212.) };
+    /// The palette's own blue: the launcher's default and KRETOS' colour.
+    pub const BLUE: Accent = Accent { hue: None };
+    pub const VIOLET: Accent = Accent { hue: Some(270.) };
     pub const TEAL: Accent = Accent { hue: Some(176.) };
     pub const GREEN: Accent = Accent { hue: Some(140.) };
     pub const AMBER: Accent = Accent { hue: Some(36.) };
@@ -36,8 +37,8 @@ impl Accent {
     pub const PINK: Accent = Accent { hue: Some(322.) };
 
     pub const ALL: [Accent; 7] = [
-        Self::VIOLET,
         Self::BLUE,
+        Self::VIOLET,
         Self::TEAL,
         Self::GREEN,
         Self::AMBER,
@@ -59,7 +60,7 @@ impl Accent {
             .position(|a| *a == self)
             .map(|i| NAMES[i].to_owned());
         named.unwrap_or_else(|| match self.hue {
-            None => "violet".to_owned(),
+            None => "blue".to_owned(),
             Some(hue) => format!("{hue}"),
         })
     }
@@ -67,8 +68,10 @@ impl Accent {
     /// A name, or a hue in degrees.
     pub fn parse(name: &str) -> Option<Self> {
         let name = name.trim().to_ascii_lowercase();
-        let name = if name == "purple" || name == "default" {
+        let name = if name == "purple" {
             "violet"
+        } else if name == "default" {
+            "blue"
         } else {
             &name
         };
@@ -81,7 +84,7 @@ impl Accent {
             .map(Self::custom)
     }
 
-    /// Its hue in degrees; None for the violet, whose tokens stay as they are.
+    /// Its hue in degrees; None for the blue, whose tokens stay as they are.
     pub fn hue(self) -> Option<f32> {
         self.hue
     }

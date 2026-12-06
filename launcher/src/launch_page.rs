@@ -367,10 +367,12 @@ impl Launcher {
                                 if on { Kind::Secondary } else { Kind::Ghost },
                                 &t,
                             )
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.save_memory(&id, mb);
-                                cx.notify();
-                            }))
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
+                                    this.save_memory(&id, mb);
+                                    cx.notify();
+                                },
+                            ))
                         }),
                     ),
                 )

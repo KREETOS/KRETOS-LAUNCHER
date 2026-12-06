@@ -43,10 +43,8 @@ impl Launcher {
                     tr("Play with an offline name"),
                     Some(
                         div()
-                            .child(tr(
-                                "Uses the Minecraft files already on this computer. \
-                                 Downloading game files still needs a signed-in account.",
-                            ))
+                            .child(tr("Uses the Minecraft files already on this computer. \
+                                 Downloading game files still needs a signed-in account."))
                             .into_any_element(),
                     ),
                     Some(toggle.into_any_element()),

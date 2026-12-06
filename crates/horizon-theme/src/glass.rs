@@ -1,17 +1,17 @@
 //! The launcher's glass look ("Glass" in `docs/design-system.md`), from Anthony S.'s mockup
 //! (horizon-site `app/launcher/launcher.css` and `components/launcher/launcher-ui.tsx`): frosted
-//! plates over the pixel sunset, white text at a few opacities, one accent. Geist sets the text,
+//! plates over the pixel scene, white text at a few opacities, one blue accent. Geist sets the text,
 //! Bricolage Grotesque the headings (SemiBold, at the optical size a browser picks for each).
 //!
 //! The mockup derives its colours with CSS `color-mix`: [`Glass::new`] does the same sums, so a
 //! player's own accent comes out as it does on the website.
 
 /// The mockup's defaults: accent, how much white the plates take, and their blur in px.
-pub const ACCENT: u32 = 0xd6a23f;
+pub const ACCENT: u32 = 0x2f6bff;
 pub const TINT: f32 = 0.06;
 pub const BLUR: f32 = 24.;
 /// Behind the scene before it is drawn.
-pub const PAGE: u32 = 0x0a0919;
+pub const PAGE: u32 = 0x070a14;
 /// The dark text on a light accent, and on the white buttons.
 pub const ON_LIGHT: u32 = 0x100a1f;
 /// A running game or server, and a ready instance.
@@ -25,7 +25,7 @@ pub const DANGER_HOVER: u32 = 0xff6b6b;
 pub const DISCORD: u32 = 0x5865f2;
 pub const DISCORD_HOVER: u32 = 0x4752c4;
 /// The scrim under dialogs and the palette: this colour at 50 %.
-pub const SCRIM: u32 = 0x07050f;
+pub const SCRIM: u32 = 0x04060d;
 
 /// Text families: Geist for everything, Bricolage for page, instance and dialog names.
 pub const FONT: &str = crate::FONT;
@@ -83,7 +83,7 @@ pub struct Glass {
     pub accent: u32,
     /// The accent mixed half with white: progress bars, ticks, the focus ring, links.
     pub accent_soft: u32,
-    /// A dark violet from the accent: what the plates are tinted with.
+    /// A dark blue from the accent: what the plates are tinted with.
     pub base: u32,
     /// Text on the accent: white, or [`ON_LIGHT`] on a light accent.
     pub on_accent: u32,
@@ -247,7 +247,7 @@ mod tests {
         let g = Glass::default_look();
         let soft = oklab(g.accent_soft);
         let mixed = [0, 1, 2].map(|i| oklab(ACCENT)[i] * 0.52 + oklab(0xffffff)[i] * 0.48);
-        for (i, want) in [0.772018, 0.0291158, -0.12693].into_iter().enumerate() {
+        for (i, want) in [0.7818906, -0.0127280, -0.1183686].into_iter().enumerate() {
             assert!(
                 (mixed[i] - want).abs() < 1e-3,
                 "accent-soft oklab {mixed:?}"
@@ -255,13 +255,13 @@ mod tests {
         }
         // Chrome clips the out-of-gamut blue the same way.
         assert!(
-            close(g.accent_soft, 0xa9a9ff),
+            close(g.accent_soft, 0x91b7ff),
             "accent-soft {:06x} {soft:?}",
             g.accent_soft
         );
-        assert!(close(g.base, 0x1b1830), "base {:06x}", g.base);
-        // color(srgb 0.30732 0.296469 0.370862 / 0.2668)
-        assert!(close(g.plate, 0x4e4c5f), "plate {:06x}", g.plate);
+        assert!(close(g.base, 0x181a30), "base {:06x}", g.base);
+        // color(srgb 0.298039 0.301961 0.372549 / 0.2668)
+        assert!(close(g.plate, 0x4c4d5f), "plate {:06x}", g.plate);
         assert!((g.plate_alpha - 0.2668).abs() < 1e-4);
     }
 
@@ -273,7 +273,7 @@ mod tests {
 
     #[test]
     fn oklab_round_trips() {
-        for c in [0x000000, 0xffffff, 0x6b4bff, 0x14111d, 0x5865f2, 0xf89d62] {
+        for c in [0x000000, 0xffffff, 0x2f6bff, 0x14111d, 0x5865f2, 0xf89d62] {
             assert!(close(from_oklab(oklab(c)), c), "{c:06x}");
         }
     }

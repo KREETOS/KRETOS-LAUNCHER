@@ -81,7 +81,9 @@ impl Versions {
             id => id,
         };
         self.all.iter().find(|v| v.id == id).ok_or_else(|| {
-            format!("Minecraft has no version {name:?}. `horizon-launcher version list` lists them.")
+            format!(
+                "Minecraft has no version {name:?}. `horizon-launcher version list` lists them."
+            )
         })
     }
 
@@ -109,8 +111,7 @@ pub fn metadata(version: &Version) -> Result<serde_json::Value, String> {
             version.id
         ));
     }
-    serde_json::from_slice(&body)
-        .map_err(|e| format!("{}: invalid version JSON: {e}", version.id))
+    serde_json::from_slice(&body).map_err(|e| format!("{}: invalid version JSON: {e}", version.id))
 }
 
 fn cache() -> PathBuf {

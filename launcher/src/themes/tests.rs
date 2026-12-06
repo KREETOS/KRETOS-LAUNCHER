@@ -10,7 +10,7 @@ fn blend(top: u32, under: u32, alpha: f32) -> u32 {
 }
 
 #[test]
-fn every_accent_reads_as_well_as_the_violet() {
+fn every_accent_reads_as_well_as_the_blue() {
     for base in [NIGHT.blocks(), DAWN.blocks()] {
         for accent in Accent::ALL
             .into_iter()
@@ -42,8 +42,8 @@ fn every_accent_reads_as_well_as_the_violet() {
                 assert!(off < 3., "{what}: face hue {h:.0}, not {want}");
             }
         }
-        let violet = Accent::VIOLET.apply(base);
-        assert_eq!((violet.accent, violet.face), (base.accent, base.face));
+        let blue = Accent::BLUE.apply(base);
+        assert_eq!((blue.accent, blue.face), (base.accent, base.face));
     }
 }
 
@@ -111,9 +111,10 @@ fn a_background_is_a_picture_kept_once() {
 #[test]
 fn a_picked_hue_is_any_degree_and_survives_settings_json() {
     assert_eq!(Accent::parse("blue"), Some(Accent::BLUE));
+    assert_eq!(Accent::parse("default"), Some(Accent::BLUE));
     assert_eq!(Accent::parse("217"), Some(Accent::custom(217.)));
     assert_eq!(Accent::custom(370.).name(), "10");
-    assert_eq!(Accent::custom(212.).name(), "blue");
+    assert_eq!(Accent::custom(212.).name(), "212");
     assert_eq!(Accent::VIOLET.name(), "violet");
     let saved = serde_json::to_string(&Accent::custom(217.5)).unwrap();
     assert_eq!(saved, "\"217.5\"");

@@ -156,13 +156,15 @@ pub fn backup(home: &Path, world: &World) -> Result<PathBuf, String> {
 /// Keeps only the newest `keep` backup zips in an instance's `backups/` folder.
 pub fn prune_backups(home: &Path, keep: usize) {
     let dir = home.join("backups");
-    let Ok(entries) = fs::read_dir(&dir) else { return };
+    let Ok(entries) = fs::read_dir(&dir) else {
+        return;
+    };
     let mut zips: Vec<_> = entries
         .flatten()
         .filter(|e| e.path().extension().is_some_and(|x| x == "zip"))
         .filter_map(|e| e.metadata().ok().map(|m| (m.modified().ok(), e.path())))
         .collect();
-    zips.sort_by(|a, b| b.0.cmp(&a.0));
+    zips.sort_by_key(|a| std::cmp::Reverse(a.0));
     for (_, path) in zips.into_iter().skip(keep) {
         let _ = fs::remove_file(path);
     }
@@ -177,7 +179,7 @@ pub fn newest_backup(home: &Path) -> Option<PathBuf> {
         .filter(|e| e.path().extension().is_some_and(|x| x == "zip"))
         .filter_map(|e| e.metadata().ok().map(|m| (m.modified().ok(), e.path())))
         .collect();
-    zips.sort_by(|a, b| b.0.cmp(&a.0));
+    zips.sort_by_key(|a| std::cmp::Reverse(a.0));
     zips.into_iter().next().map(|(_, path)| path)
 }
 
@@ -199,10 +201,7 @@ pub fn restore(home: &Path, zip: &Path) -> Result<String, String> {
     fs::create_dir_all(&target).map_err(|e| e.to_string())?;
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
-        let raw = entry
-            .name()
-            .map_err(|e| e.to_string())?
-            .replace('\\', "/");
+        let raw = entry.name().map_err(|e| e.to_string())?.replace('\\', "/");
         let relative = raw.split_once('/').map_or("", |(_, rest)| rest);
         if relative.is_empty() || relative.split('/').any(|p| p == ".." || p.is_empty()) {
             continue;
@@ -211,8 +210,11 @@ pub fn restore(home: &Path, zip: &Path) -> Result<String, String> {
         if let Some(parent) = out.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        std::io::copy(&mut entry, &mut fs::File::create(&out).map_err(|e| e.to_string())?)
-            .map_err(|e| e.to_string())?;
+        std::io::copy(
+            &mut entry,
+            &mut fs::File::create(&out).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
     }
     rename_level(&target, &folder).map_err(|e| e.to_string())?;
     Ok(folder)

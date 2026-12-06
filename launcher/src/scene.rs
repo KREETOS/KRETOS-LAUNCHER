@@ -1,7 +1,8 @@
-//! The pixel sunset behind the glass look: a port of the website's `HorizonScene`
+//! The pixel night sky behind the glass look: the website's `HorizonScene` layout
 //! (horizon-site `components/horizon-scene.tsx`, as the launcher mockup draws it with
-//! `wideSun={{ x: 0.72, scale: 1.1, rise: 0.1 }}`), with its seeds, its random draws in the same
-//! order and its colour sums, so the same window size gives the same picture.
+//! `wideSun={{ x: 0.72, scale: 1.1, rise: 0.1 }}`), recoloured in KRETOS blues. Its seeds, its
+//! random draws in the same order and its sums stay the website's, so the same window size gives
+//! the same picture.
 //!
 //! The website paints two canvases each frame. Here the parts that never move (the sky's
 //! gradients, the sun's halo, the three ridges with their trees and fog) are baked into images
@@ -22,22 +23,22 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const SKY: [u32; 15] = [
-    0x0a0919, 0x0f0c28, 0x151136, 0x1d1444, 0x281850, 0x361b5b, 0x481e66, 0x5d236e, 0x752873,
-    0x902f76, 0xab3a75, 0xc64a71, 0xde5f6a, 0xef7c63, 0xf89d62,
+    0x04060f, 0x060b1c, 0x09112b, 0x0c1838, 0x102047, 0x142a57, 0x193568, 0x1f4279, 0x26508a,
+    0x2e5f9b, 0x3a70ac, 0x4a83bd, 0x5d97ce, 0x74acdf, 0x8fc2ec,
 ];
 const SKY_STEPS: usize = SKY.len() - 4;
 const SUN: [u32; 7] = [
-    0xfff5d2, 0xffe4a0, 0xffca78, 0xffac5f, 0xff8c58, 0xfb6c62, 0xee5277,
+    0xf5fbff, 0xe6f3ff, 0xd5eaff, 0xc2e0ff, 0xaed5ff, 0x99c8fb, 0x84baf2,
 ];
-const HALO: u32 = 0xff8d6a;
-const FOG: u32 = 0xe0697c;
-const RIM: u32 = 0xffb27c;
-const CLOUD_HIGH: u32 = 0x5f2c7c;
-const CLOUD_LOW: u32 = 0xc95985;
-const CLOUD_TOP: u32 = 0xf3a6bd;
-const FIREFLY: u32 = 0xffd98c;
-const STAR_COOL: u32 = 0xd2c8ff;
-const STAR_WARM: u32 = 0xfff3e4;
+const HALO: u32 = 0x8fc4ff;
+const FOG: u32 = 0x5f8fc4;
+const RIM: u32 = 0xa8d2ff;
+const CLOUD_HIGH: u32 = 0x1c3358;
+const CLOUD_LOW: u32 = 0x3f6ea6;
+const CLOUD_TOP: u32 = 0x8fbde6;
+const FIREFLY: u32 = 0xcfeaff;
+const STAR_COOL: u32 = 0xd6e6ff;
+const STAR_WARM: u32 = 0xf0f7ff;
 const MARGIN: i32 = 20;
 /// The mockup's sun: right of centre, a little bigger and higher (`wideSun`), on wide windows.
 const WIDE_SUN: (f64, f64, f64) = (0.72, 1.1, 0.1);
@@ -361,8 +362,8 @@ impl Model {
                 170.,
                 0.2,
                 0.25,
-                0x3f1f5c,
-                0xc45a7f,
+                0x16294a,
+                0x4f7fb8,
                 1.,
             ),
             ridge(
@@ -373,8 +374,8 @@ impl Model {
                 130.,
                 0.35,
                 0.55,
-                0x25123e,
-                0x7a3068,
+                0x0e1d38,
+                0x35608f,
                 0.8,
             ),
             ridge(
@@ -385,8 +386,8 @@ impl Model {
                 100.,
                 0.5,
                 1.,
-                0x100a1f,
-                0x2c1640,
+                0x081122,
+                0x1d3a5e,
                 0.6,
             ),
         ];
@@ -1190,10 +1191,10 @@ mod tests {
     use super::*;
 
     /// The website's own code (horizon-scene.tsx's `rng`, `buildScene`, `renderPixels`, run in
-    /// Node at 1280 × 772) gave these: the first draws of seed 7, the scene's measures, each cloud's
-    /// row, size and mask sum, and an FNV-1a hash of its whole pixel buffer at 0 s and 5.3 s.
+    /// Node at 1280 × 772) gave the draws, measures and cloud rows; the pixel hashes pin KRETOS'
+    /// blue recolour of the same layout at 0 s and 5.3 s.
     #[test]
-    fn the_scene_matches_the_website_pixel_for_pixel() {
+    fn the_scene_keeps_the_website_layout_and_this_launchers_colours() {
         let mut r = Rng(7);
         let draws: Vec<f64> = (0..3).map(|_| r.next()).collect();
         assert_eq!(
@@ -1228,8 +1229,8 @@ mod tests {
                 (139, 36, 6, 225)
             ]
         );
-        assert_eq!(fnv(&composite(&m, 0.)), 0xa8f0b1c50b378d7a);
-        assert_eq!(fnv(&composite(&m, 5.3)), 0x6c05b4e8bdbbd1fc);
+        assert_eq!(fnv(&composite(&m, 0.)), 0x7d9988ec206a9a80);
+        assert_eq!(fnv(&composite(&m, 5.3)), 0xcf67dc15a24e71b0);
     }
 
     /// The pixel layer as the website's buffer holds it (`-1` empty), built from what this module

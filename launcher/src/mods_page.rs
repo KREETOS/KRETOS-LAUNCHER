@@ -910,7 +910,11 @@ impl Launcher {
         let open = self.mods.kind;
         let shown: Vec<_> = [
             (PackKind::Mod, "Mods", "Java mods"),
-            (PackKind::ResourcePack, "Resource packs", "Textures and models"),
+            (
+                PackKind::ResourcePack,
+                "Resource packs",
+                "Textures and models",
+            ),
             (PackKind::DataPack, "Data packs", "World data"),
         ]
         .into_iter()

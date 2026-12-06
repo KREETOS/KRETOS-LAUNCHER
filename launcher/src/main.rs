@@ -24,9 +24,8 @@ mod glass_home;
 mod glass_ui;
 mod home;
 mod home_tabs;
-mod install_play;
-mod wizard;
 mod import_page;
+mod install_play;
 mod instance_icons;
 mod instance_mods;
 mod instances_page;
@@ -66,6 +65,7 @@ mod theme;
 mod themes_page;
 mod titlebar;
 mod while_playing;
+mod wizard;
 mod worlds_page;
 
 use gpui::{
@@ -87,7 +87,7 @@ use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{channel, Receiver, Sender};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use theme::Theme;
 
@@ -157,7 +157,6 @@ enum FixAction {
     Settings,
     Mods,
     Java,
-    Versions,
     None,
 }
 
@@ -178,33 +177,44 @@ fn crash_fix(summary: &str, report: &str) -> CrashFix {
             action: FixAction::None,
             label: String::new(),
         }
-    } else if has("java_home") || has("no java") || has("could not find java") || (has("java") && has("not found")) {
+    } else if has("java_home")
+        || has("no java")
+        || has("could not find java")
+        || (has("java") && has("not found"))
+    {
         CrashFix {
-            reason: tr("The Java runtime this version needs is missing or not selected.").to_string(),
+            reason: tr("The Java runtime this version needs is missing or not selected.")
+                .to_string(),
             action: FixAction::Java,
             label: tr("Install Java").to_string(),
         }
     } else if has("not configured") || has("client_id") {
         CrashFix {
-            reason: tr("A sign-in ID is missing from this build. Check the account settings.").to_string(),
+            reason: tr("A sign-in ID is missing from this build. Check the account settings.")
+                .to_string(),
             action: FixAction::Settings,
             label: tr("Open settings").to_string(),
         }
     } else if has("mixin") || has("hmod") || has("class file") || has("mod ") {
         CrashFix {
-            reason: tr("A mod may not match this Minecraft version or loader. Check your installed mods.").to_string(),
+            reason: tr(
+                "A mod may not match this Minecraft version or loader. Check your installed mods.",
+            )
+            .to_string(),
             action: FixAction::Mods,
             label: tr("Open mods").to_string(),
         }
     } else if has("outofmemory") || has("heap space") {
         CrashFix {
-            reason: tr("Java ran out of memory. Raise the memory limit for this instance.").to_string(),
+            reason: tr("Java ran out of memory. Raise the memory limit for this instance.")
+                .to_string(),
             action: FixAction::None,
             label: String::new(),
         }
     } else {
         CrashFix {
-            reason: tr("Horizon stopped with an error. The report below has the exact cause.").to_string(),
+            reason: tr("Horizon stopped with an error. The report below has the exact cause.")
+                .to_string(),
             action: FixAction::None,
             label: String::new(),
         }
@@ -707,9 +717,7 @@ impl Launcher {
             }
         }
         // New installation: guide the player through version, account and instance creation.
-        if !this.settings.wizard_done
-            && !this.instances.list.iter().any(|i| i.java.is_some())
-        {
+        if !this.settings.wizard_done && !this.instances.list.iter().any(|i| i.java.is_some()) {
             this.wizard.open = true;
         }
         if this.bench.is_some() {
@@ -1652,9 +1660,11 @@ impl Launcher {
         if self.settings.world_backup {
             for world in horizon_launcher::worlds::list(&instance.home) {
                 match horizon_launcher::worlds::backup(&instance.home, &world) {
-                    Ok(path) => self
-                        .prepare_log
-                        .push_back(format!("Backed up {} → {}", world.name, short(&path))),
+                    Ok(path) => self.prepare_log.push_back(format!(
+                        "Backed up {} → {}",
+                        world.name,
+                        short(&path)
+                    )),
                     Err(e) => self.prepare_log.push_back(e),
                 }
             }
@@ -1973,7 +1983,29 @@ fn version_tag(tag: &str) -> Div {
         )
 }
 
-/// Horizon's mark: two stems, their reflection below, and the horizon across in the accent.
+/// KRETOS' own mark (`assets/kretos-launcher.png`), decoded once for every size it is drawn at.
+static BRAND_LOGO: OnceLock<Option<Arc<gpui::RenderImage>>> = OnceLock::new();
+
+/// The KRETOS mark at `size` points, or the drawn fallback if the image cannot be decoded.
+fn brand_logo(size: f32, t: &Theme) -> Div {
+    let image = BRAND_LOGO.get_or_init(|| {
+        let bytes = include_bytes!("../assets/kretos-launcher.png");
+        let image = image::load_from_memory(bytes).ok()?.to_rgba8();
+        let (w, h) = (image.width() as usize, image.height() as usize);
+        let texels: Vec<[u8; 4]> = image.pixels().map(|p| p.0).collect();
+        Some(art::bake(&texels, w, h, 1., 1.))
+    });
+    match image {
+        Some(image) => div()
+            .flex_none()
+            .size(px(size))
+            .rounded(px(size * 0.22))
+            .overflow_hidden()
+            .child(gpui::img(image.clone()).size(px(size))),
+        None => mark(size, t),
+    }
+}
+
 fn mark(size: f32, t: &Theme) -> Div {
     let u = size / 16.;
     let stem = |x: f32, y: f32, color: Hsla| {
@@ -2031,7 +2063,7 @@ fn keyboard(el: Stateful<Div>, t: &Theme) -> Stateful<Div> {
 }
 
 /// A button: a block with a light bevel on top and a darker lip below, its label in the pixel
-/// face. Primary (the one main action) is the violet face; Secondary a raised block; Ghost only
+/// face. Primary (the one main action) is the blue face; Secondary a raised block; Ghost only
 /// its label until the pointer is over it.
 fn button(
     id: impl Into<SharedString>,
@@ -2150,7 +2182,7 @@ fn sync_system_clipboard(text: String) {
     });
 }
 
-/// An on/off switch: a square knob sliding in a sunk track that turns violet when on.
+/// An on/off switch: a square knob sliding in a sunk track that turns blue when on.
 fn switch(id: impl Into<SharedString>, on: bool, t: &Theme) -> Stateful<Div> {
     let t = *t;
     let id: SharedString = id.into();
@@ -2872,11 +2904,23 @@ impl Launcher {
                 .gap(px(10.))
                 .h(px(theme::TOPBAR))
                 .px(px(8.))
-                .child(mark(24., &t))
+                .child(brand_logo(28., &t))
                 .child(
-                    shell::text(theme::night::TITLE, shell::c(n.ink))
-                        .font_family(theme::DISPLAY_FONT)
-                        .child(backend::BRAND),
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(1.))
+                        .child(
+                            shell::text(theme::night::TITLE, shell::c(n.ink))
+                                .font_family(theme::DISPLAY_FONT)
+                                .text_size(px(17.))
+                                .child(backend::BRAND_NAME),
+                        )
+                        .child(
+                            shell::text(theme::night::CAPTION, shell::c(n.muted))
+                                .text_size(px(9.))
+                                .child(backend::BRAND_SUFFIX),
+                        ),
                 )
         });
         shell::sidebar_plate(&t)
@@ -3181,10 +3225,7 @@ impl Launcher {
                     .into_any_element()
             },
         );
-        let mut rows = div()
-            .flex()
-            .flex_col()
-            .children(self.instance_row(1, cx));
+        let mut rows = div().flex().flex_col().children(self.instance_row(1, cx));
         if java.is_some() {
             rows = rows.child(self.install_play_panel(cx));
         }
@@ -3232,35 +3273,35 @@ impl Launcher {
                 }),
             );
             let now_instance = instance.clone();
-            let backup_now =
-                button("backup-now", "Back up now", Kind::Secondary, &t).on_click(cx.listener(
-                    move |this, _: &ClickEvent, _, cx| {
-                        if let Some(i) = &now_instance {
-                            for world in horizon_launcher::worlds::list(&i.home) {
-                                match horizon_launcher::worlds::backup(&i.home, &world) {
-                                    Ok(path) => this.prepare_log.push_back(format!(
-                                        "Backed up {} → {}",
-                                        world.name,
-                                        short(&path)
-                                    )),
-                                    Err(e) => this.prepare_log.push_back(e),
-                                }
+            let backup_now = button("backup-now", "Back up now", Kind::Secondary, &t).on_click(
+                cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    if let Some(i) = &now_instance {
+                        for world in horizon_launcher::worlds::list(&i.home) {
+                            match horizon_launcher::worlds::backup(&i.home, &world) {
+                                Ok(path) => this.prepare_log.push_back(format!(
+                                    "Backed up {} → {}",
+                                    world.name,
+                                    short(&path)
+                                )),
+                                Err(e) => this.prepare_log.push_back(e),
                             }
-                            horizon_launcher::worlds::prune_backups(&i.home, 5);
                         }
-                        cx.notify();
-                    },
-                ));
+                        horizon_launcher::worlds::prune_backups(&i.home, 5);
+                    }
+                    cx.notify();
+                }),
+            );
             let open_home = instance.as_ref().map(|i| i.home.clone());
-            let open_backups =
-                button("open-backups", "Open backups", Kind::Ghost, &t).on_click(move |_, _, cx| {
+            let open_backups = button("open-backups", "Open backups", Kind::Ghost, &t).on_click(
+                move |_, _, cx| {
                     let dir = open_home
                         .clone()
                         .unwrap_or_else(backend::game_home)
                         .join("backups");
                     let _ = std::fs::create_dir_all(&dir);
                     cx.open_with_system(&dir);
-                });
+                },
+            );
             let restore_home = instance.as_ref().map(|i| i.home.clone());
             let restore = button("restore-backup", "Restore latest", Kind::Ghost, &t).on_click(
                 cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -3269,9 +3310,9 @@ impl Launcher {
                             .ok_or_else(|| "No backup yet.".to_string())
                             .and_then(|zip| horizon_launcher::worlds::restore(home, &zip))
                         {
-                            Ok(folder) => this.prepare_log.push_back(format!(
-                                "Restored backup as world {folder}."
-                            )),
+                            Ok(folder) => this
+                                .prepare_log
+                                .push_back(format!("Restored backup as world {folder}.")),
                             Err(e) => this.prepare_log.push_back(e),
                         }
                     }
@@ -3558,7 +3599,7 @@ impl Launcher {
                         this.page = match action {
                             FixAction::Settings => Page::Settings,
                             FixAction::Mods => Page::Mods,
-                            FixAction::Java | FixAction::Versions | FixAction::None => Page::Play,
+                            FixAction::Java | FixAction::None => Page::Play,
                         };
                         this.crash = None;
                         cx.notify();
@@ -5257,6 +5298,11 @@ impl Render for Launcher {
                             .relative()
                             .top(px(-24. * (1. - gone)))
                             .opacity(gone)
+                            .flex()
+                            .flex_col()
+                            .items_center()
+                            .gap(px(28.))
+                            .child(brand_logo(104., &t))
                             .child(word),
                     )
                     .when(reveal == 0., |d| {

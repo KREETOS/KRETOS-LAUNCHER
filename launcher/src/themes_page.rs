@@ -72,7 +72,7 @@ impl Launcher {
             Some(
                 div()
                     .child(tr(
-                        "Horizon's violet by default. Every colour keeps text as easy to read.",
+                        "KRETOS blue by default. Every colour keeps text as easy to read.",
                     ))
                     .into_any_element(),
             ),
