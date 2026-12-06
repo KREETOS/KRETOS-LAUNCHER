@@ -951,5 +951,14 @@
   "latest release": "última versión",
   "{app} crashed": "{app} se ha bloqueado",
   "{app} setup": "Configuración de {app}",
-  "{count} mods or packs have a newer version.": "{count} mods o paquetes tienen una versión más reciente."
+  "{count} mods or packs have a newer version.": "{count} mods o paquetes tienen una versión más reciente.",
+  "Performance": "Rendimiento",
+  "Potato": "Patata",
+  "Low": "Bajo",
+  "Balanced": "Equilibrado",
+  "High": "Alto",
+  "Lower settings give more FPS. A preset applies to Minecraft's options.txt and memory the next time the game starts.": "Ajustes más bajos dan más FPS. Un ajuste se aplica a options.txt y a la memoria la próxima vez que se inicie el juego.",
+  "Quit the game first: it saves its own settings when it closes.": "Cierra primero el juego: guarda sus propios ajustes al cerrarse.",
+  "Applied {preset}: render distance {distance} and {mb} MB of memory.": "Aplicado: {preset}, distancia de renderizado {distance} y {mb} MB de memoria.",
+  "A copy of your original options.txt is kept as {file}.": "Se guarda una copia de tu options.txt original como {file}."
 }

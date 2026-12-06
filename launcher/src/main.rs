@@ -464,6 +464,8 @@ struct Launcher {
     launch: Option<launch_page::LaunchPanel>,
     /// The memory row on Home.
     memory_slider: launch_page::MemorySlider,
+    /// The performance preset row on Home.
+    performance: launch_page::PerformanceRow,
     importing: import_page::Importing,
     console: console_page::Console,
     /// What the window did when the game started (`while_playing.rs`).
@@ -696,6 +698,7 @@ impl Launcher {
             export: None,
             launch: None,
             memory_slider: Default::default(),
+            performance: Default::default(),
             importing: Default::default(),
             console: Default::default(),
             aside: while_playing::Aside::new(window.window_handle()),
@@ -3232,7 +3235,8 @@ impl Launcher {
         rows = rows
             .children(self.export_panel(cx))
             .children(self.launch_panel(cx))
-            .children(self.memory_row(cx));
+            .children(self.memory_row(cx))
+            .children(self.performance_row(cx));
         if java.is_some() {
             rows = rows.child(self.content_panel(cx));
             if !self.mods.updates.is_empty() {

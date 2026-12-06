@@ -7,6 +7,7 @@ use gpui::{
     MouseUpEvent, Pixels, Point,
 };
 use horizon_launcher::launch;
+use horizon_launcher::performance::{self, Preset, BACKUP};
 
 pub(super) struct LaunchPanel {
     /// The instance it is for: picking another closes it.
@@ -49,6 +50,13 @@ impl MemorySlider {
     fn total(&mut self) -> u32 {
         *self.total.get_or_insert_with(launch::total_memory_mb)
     }
+}
+
+/// The performance preset row on Home. `saved` is about the instance in `shown`.
+#[derive(Default)]
+pub(super) struct PerformanceRow {
+    shown: Option<String>,
+    saved: Option<Result<performance::Applied, String>>,
 }
 
 /// A Linux switch: which one, its label, and what it does.
@@ -378,6 +386,113 @@ impl Launcher {
                 )
                 .child(text(theme::CAPTION).text_color(t.muted).child(tr(about)))
                 .children(result),
+        )
+    }
+
+    /// The performance preset row on Home, for a Minecraft: Java Edition instance: lower the
+    /// game's settings and its heap without editing `options.txt` by hand. The game reads its
+    /// settings when it starts, so a preset takes effect next time and the row says so.
+    pub(super) fn performance_row(&mut self, cx: &mut Context<Self>) -> Option<Div> {
+        let t = self.theme;
+        let instance = self.selected_instance()?.clone();
+        instance.java.as_ref()?;
+        if self.performance.shown.as_deref() != Some(instance.id.as_str()) {
+            self.performance.saved = None;
+            self.performance.shown = Some(instance.id.clone());
+        }
+        let running = self.client.is_some() || self.starting_client.is_some();
+        let total = launch::total_memory_mb();
+        let mut presets = Vec::new();
+        for preset in Preset::ALL {
+            let chosen =
+                matches!(&self.performance.saved, Some(Ok(applied)) if applied.preset == preset);
+            let button = button(
+                format!("performance-{}", preset.id()),
+                tr(preset.label()),
+                if chosen {
+                    Kind::Primary
+                } else {
+                    Kind::Secondary
+                },
+                &t,
+            );
+            if running {
+                presets.push(disabled(button));
+                continue;
+            }
+            let id = instance.id.clone();
+            let home = instance.home.clone();
+            presets.push(
+                button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    let applied = performance::apply(&home, preset, total).and_then(|applied| {
+                        instances::edit(&id, |meta| {
+                            if let Some(java) = &mut meta.java {
+                                java.memory_mb = Some(applied.memory_mb);
+                            }
+                        })?;
+                        Ok(applied)
+                    });
+                    this.performance.saved = Some(applied);
+                    this.performance.shown = Some(id.clone());
+                    this.reload_instances();
+                    cx.notify();
+                })),
+            );
+        }
+        let note = if running {
+            tr("Quit the game first: it saves its own settings when it closes.")
+        } else {
+            tr("Lower settings give more FPS. A preset applies to Minecraft's options.txt and memory the next time the game starts.")
+        };
+        let saved = self.performance.saved.as_ref().map(|saved| match saved {
+            Ok(applied) => {
+                let mut said = div().flex().flex_col().gap(px(4.)).child(
+                    text(theme::CAPTION).text_color(t.muted).child(trf(
+                        "Applied {preset}: render distance {distance} and {mb} MB of memory.",
+                        &[
+                            ("preset", tr(applied.preset.label())),
+                            ("distance", &applied.preset.render_distance().to_string()),
+                            ("mb", &applied.memory_mb.to_string()),
+                        ],
+                    )),
+                );
+                if applied.backup {
+                    said = said.child(text(theme::CAPTION).text_color(t.muted).child(trf(
+                        "A copy of your original options.txt is kept as {file}.",
+                        &[("file", BACKUP)],
+                    )));
+                }
+                said.into_any_element()
+            }
+            Err(e) => text(theme::CAPTION)
+                .text_color(t.danger)
+                .child(e.clone())
+                .into_any_element(),
+        });
+        Some(
+            blocks::panel(&t)
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .mb(px(8.))
+                .px(px(16.))
+                .py(px(12.))
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(px(8.))
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            blocks::pixel(16., FontWeight::MEDIUM)
+                                .text_color(t.ink)
+                                .child(tr("Performance")),
+                        )
+                        .child(div().flex().gap(px(6.)).children(presets)),
+                )
+                .child(text(theme::CAPTION).text_color(t.muted).child(note))
+                .children(saved),
         )
     }
 

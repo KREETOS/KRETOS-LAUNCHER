@@ -951,5 +951,14 @@
   "latest release": "最新版本",
   "{app} crashed": "{app} 崩溃了",
   "{app} setup": "{app} 设置",
-  "{count} mods or packs have a newer version.": "{count} 个模组或整合包有更新版本。"
+  "{count} mods or packs have a newer version.": "{count} 个模组或整合包有更新版本。",
+  "Performance": "性能",
+  "Potato": "土豆",
+  "Low": "低",
+  "Balanced": "均衡",
+  "High": "高",
+  "Lower settings give more FPS. A preset applies to Minecraft's options.txt and memory the next time the game starts.": "更低的设置能提高帧数。预设会在游戏下次启动时应用到 options.txt 和内存。",
+  "Quit the game first: it saves its own settings when it closes.": "请先退出游戏：游戏关闭时会保存自己的设置。",
+  "Applied {preset}: render distance {distance} and {mb} MB of memory.": "已应用 {preset}：渲染距离 {distance}，内存 {mb} MB。",
+  "A copy of your original options.txt is kept as {file}.": "原始 options.txt 的副本保存为 {file}。"
 }

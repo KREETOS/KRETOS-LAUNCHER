@@ -951,5 +951,14 @@
   "latest release": "最新リリース",
   "{app} crashed": "{app}がクラッシュしました",
   "{app} setup": "{app}のセットアップ",
-  "{count} mods or packs have a newer version.": "{count}個のModまたはパックに新しいバージョンがあります。"
+  "{count} mods or packs have a newer version.": "{count}個のModまたはパックに新しいバージョンがあります。",
+  "Performance": "パフォーマンス",
+  "Potato": "ポテト",
+  "Low": "低",
+  "Balanced": "バランス",
+  "High": "高",
+  "Lower settings give more FPS. A preset applies to Minecraft's options.txt and memory the next time the game starts.": "設定を下げると FPS が上がります。プリセットは次回のゲーム起動時に options.txt とメモリに適用されます。",
+  "Quit the game first: it saves its own settings when it closes.": "先にゲームを終了してください。ゲームは終了時に独自の設定を保存します。",
+  "Applied {preset}: render distance {distance} and {mb} MB of memory.": "適用しました: {preset}、描画距離 {distance}、メモリ {mb} MB。",
+  "A copy of your original options.txt is kept as {file}.": "元の options.txt のコピーは {file} として保存されます。"
 }

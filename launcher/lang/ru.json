@@ -951,5 +951,14 @@
   "latest release": "последний выпуск",
   "{app} crashed": "{app} аварийно завершился",
   "{app} setup": "Настройка {app}",
-  "{count} mods or packs have a newer version.": "Для {count} модов или наборов есть более новая версия."
+  "{count} mods or packs have a newer version.": "Для {count} модов или наборов есть более новая версия.",
+  "Performance": "Производительность",
+  "Potato": "Картошка",
+  "Low": "Низкий",
+  "Balanced": "Сбалансированный",
+  "High": "Высокий",
+  "Lower settings give more FPS. A preset applies to Minecraft's options.txt and memory the next time the game starts.": "Чем ниже настройки, тем больше FPS. Профиль применяется к options.txt и памяти при следующем запуске игры.",
+  "Quit the game first: it saves its own settings when it closes.": "Сначала закройте игру: при выходе она сохраняет свои настройки.",
+  "Applied {preset}: render distance {distance} and {mb} MB of memory.": "Применено: {preset}, дальность прорисовки {distance} и {mb} МБ памяти.",
+  "A copy of your original options.txt is kept as {file}.": "Копия исходного options.txt сохранена как {file}."
 }

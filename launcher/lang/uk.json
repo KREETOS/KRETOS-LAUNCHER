@@ -951,5 +951,14 @@
   "latest release": "останній випуск",
   "{app} crashed": "{app} аварійно завершився",
   "{app} setup": "Налаштування {app}",
-  "{count} mods or packs have a newer version.": "Для {count} модів або наборів є новіша версія."
+  "{count} mods or packs have a newer version.": "Для {count} модів або наборів є новіша версія.",
+  "Performance": "Продуктивність",
+  "Potato": "Картопля",
+  "Low": "Низький",
+  "Balanced": "Збалансований",
+  "High": "Високий",
+  "Lower settings give more FPS. A preset applies to Minecraft's options.txt and memory the next time the game starts.": "Нижчі налаштування дають більше FPS. Профіль застосовується до options.txt і пам’яті під час наступного запуску гри.",
+  "Quit the game first: it saves its own settings when it closes.": "Спочатку закрийте гру: під час виходу вона зберігає власні налаштування.",
+  "Applied {preset}: render distance {distance} and {mb} MB of memory.": "Застосовано: {preset}, дальність промальовування {distance} і {mb} МБ пам’яті.",
+  "A copy of your original options.txt is kept as {file}.": "Копію оригінального options.txt збережено як {file}."
 }

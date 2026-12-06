@@ -34,6 +34,7 @@ mod network;
 pub mod nightly;
 pub mod other_launchers;
 pub mod packs;
+pub mod performance;
 pub mod process;
 pub mod proxy;
 pub mod rust_toolchain;

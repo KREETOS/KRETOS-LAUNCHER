@@ -951,5 +951,14 @@
   "latest release": "neueste Veröffentlichung",
   "{app} crashed": "{app} ist abgestürzt",
   "{app} setup": "{app} einrichten",
-  "{count} mods or packs have a newer version.": "Für {count} Mods oder Pakete gibt es eine neuere Version."
+  "{count} mods or packs have a newer version.": "Für {count} Mods oder Pakete gibt es eine neuere Version.",
+  "Performance": "Leistung",
+  "Potato": "Kartoffel",
+  "Low": "Niedrig",
+  "Balanced": "Ausgewogen",
+  "High": "Hoch",
+  "Lower settings give more FPS. A preset applies to Minecraft's options.txt and memory the next time the game starts.": "Niedrigere Einstellungen bringen mehr FPS. Eine Voreinstellung gilt ab dem nächsten Spielstart für options.txt und den Arbeitsspeicher.",
+  "Quit the game first: it saves its own settings when it closes.": "Beende zuerst das Spiel: Beim Schließen speichert es seine eigenen Einstellungen.",
+  "Applied {preset}: render distance {distance} and {mb} MB of memory.": "Angewendet: {preset}, Sichtweite {distance} und {mb} MB Arbeitsspeicher.",
+  "A copy of your original options.txt is kept as {file}.": "Eine Kopie Ihrer ursprünglichen options.txt liegt als {file} vor."
 }
