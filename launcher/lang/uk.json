@@ -960,5 +960,20 @@
   "Lower settings give more FPS. A preset applies to Minecraft's options.txt and memory the next time the game starts.": "Нижчі налаштування дають більше FPS. Профіль застосовується до options.txt і пам’яті під час наступного запуску гри.",
   "Quit the game first: it saves its own settings when it closes.": "Спочатку закрийте гру: під час виходу вона зберігає власні налаштування.",
   "Applied {preset}: render distance {distance} and {mb} MB of memory.": "Застосовано: {preset}, дальність промальовування {distance} і {mb} МБ пам’яті.",
-  "A copy of your original options.txt is kept as {file}.": "Копію оригінального options.txt збережено як {file}."
+  "A copy of your original options.txt is kept as {file}.": "Копію оригінального options.txt збережено як {file}.",
+  "Performance mods": "Моди продуктивності",
+  "One-click performance mods need Fabric or Quilt. Give this instance a loader first.": "Модам продуктивності в один клік потрібні Fabric або Quilt. Спочатку додайте цьому екземпляру завантажувач.",
+  "Install performance mods": "Установити моди продуктивності",
+  "Adds Sodium, Lithium, FerriteCore, Krypton, ImmediatelyFast, EntityCulling, MoreCulling and ModernFix from Modrinth, each file checked. Restart the game after installing them.": "Додає Sodium, Lithium, FerriteCore, Krypton, ImmediatelyFast, EntityCulling, MoreCulling і ModernFix з Modrinth, кожен файл перевірено. Перезапустіть гру після встановлення.",
+  "Installing {mod}… ({done} of {total})": "Встановлення {mod}… ({done} з {total})",
+  "Installing mods…": "Встановлення модів…",
+  "{mod} {version} — installed.": "{mod} {version} — встановлено.",
+  "{mod} {version} — updated.": "{mod} {version} — оновлено.",
+  "{mod} {version} — already installed.": "{mod} {version} — уже встановлено.",
+  "{mod} — no version for Minecraft {version} yet.": "{mod} — для Minecraft {version} ще немає версії.",
+  "{mod} — not installed: OptiFine ({files}) is in mods, and the two crash together. Remove OptiFine for Sodium's FPS gain.": "{mod} — не встановлено: OptiFine ({files}) лежить у mods, і разом вони падають. Видаліть OptiFine, щоб отримати приріст FPS від Sodium.",
+  "{mod} — not installed: {file} is already in mods, outside the launcher. Remove it to let the launcher install it.": "{mod} — не встановлено: {file} уже лежить у mods, поза лаунчером. Видаліть його, щоб лаунчер міг установити мод.",
+  "{mod} — not installed: {error}": "{mod} — не встановлено: {error}",
+  "Performance mods are ready. Restart the game to use them.": "Моди продуктивності готові. Перезапустіть гру, щоб ними скористатися.",
+  "{done} of {total} performance mods are ready. The lines above say what was not.": "Готові {done} з {total} модів продуктивності. У рядках вище сказано, які ні."
 }

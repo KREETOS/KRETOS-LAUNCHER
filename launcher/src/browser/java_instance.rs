@@ -87,8 +87,27 @@ impl Target {
     /// The newest version made for this instance, a file for its own loader before one it
     /// only accepts (a Fabric file in a Quilt instance).
     pub fn pick<'a>(&self, kind: Kind, versions: &'a [Version]) -> Option<&'a Version> {
+        self.pick_where(kind, versions, false)
+    }
+
+    /// Like [`Target::pick`], but a beta or an alpha is never chosen: only a release its author
+    /// calls stable. The one-click performance set uses this, so a beta Sodium is not put on a
+    /// player's computer without their asking.
+    pub fn pick_release<'a>(&self, kind: Kind, versions: &'a [Version]) -> Option<&'a Version> {
+        self.pick_where(kind, versions, true)
+    }
+
+    fn pick_where<'a>(
+        &self,
+        kind: Kind,
+        versions: &'a [Version],
+        release: bool,
+    ) -> Option<&'a Version> {
         let mut usable = versions.iter().filter(|v| {
-            v.blocked.is_none() && v.file().is_some() && v.game_versions.contains(&self.minecraft)
+            (!release || v.release)
+                && v.blocked.is_none()
+                && v.file().is_some()
+                && v.game_versions.contains(&self.minecraft)
         });
         if kind != Kind::Mod {
             return usable.find(|v| v.loaders.iter().any(|l| l == "minecraft"));
@@ -104,8 +123,34 @@ impl Target {
 /// What installing `project` into the instance takes, its required dependencies first, each
 /// checked against the instance before any byte is downloaded.
 pub fn plan(source: &dyn Source, target: &Target, project: &Project) -> Result<Vec<Step>, String> {
+    plan_where(source, target, project, false)
+}
+
+/// Like [`plan`], but every step takes a release its author calls stable: no beta or alpha.
+pub fn plan_release(
+    source: &dyn Source,
+    target: &Target,
+    project: &Project,
+) -> Result<Vec<Step>, String> {
+    plan_where(source, target, project, true)
+}
+
+fn plan_where(
+    source: &dyn Source,
+    target: &Target,
+    project: &Project,
+    release: bool,
+) -> Result<Vec<Step>, String> {
     let mut steps = Vec::new();
-    add(source, target, project.clone(), false, 0, &mut steps)?;
+    add(
+        source,
+        target,
+        project.clone(),
+        false,
+        0,
+        release,
+        &mut steps,
+    )?;
     Ok(steps)
 }
 
@@ -115,6 +160,7 @@ fn add(
     project: Project,
     dependency: bool,
     depth: usize,
+    release: bool,
     steps: &mut Vec<Step>,
 ) -> Result<(), String> {
     if steps.iter().any(|s| s.project.id == project.id) {
@@ -125,7 +171,12 @@ fn add(
     }
     target.folder(project.kind)?;
     let versions = source.versions(&project)?;
-    let Some(version) = target.pick(project.kind, &versions).cloned() else {
+    let picked = if release {
+        target.pick_release(project.kind, &versions)
+    } else {
+        target.pick(project.kind, &versions)
+    };
+    let Some(version) = picked.cloned() else {
         return Err(match versions.iter().find_map(|v| v.blocked.clone()) {
             Some(why) => format!("{} can't be installed from here: {why}", project.title),
             None => format!(
@@ -143,7 +194,7 @@ fn add(
         let needed = source
             .project(id)
             .map_err(|e| format!("{} needs {id}: {e}", project.title))?;
-        add(source, target, needed, true, depth + 1, steps)?;
+        add(source, target, needed, true, depth + 1, release, steps)?;
     }
     steps.push(Step {
         project,
@@ -163,6 +214,18 @@ pub fn install(
     progress: &dyn Fn(&str, f32),
 ) -> Result<Vec<Entry>, String> {
     let steps = plan(source, target, project)?;
+    install_steps(source, target, steps, home, progress)
+}
+
+/// Installs steps already planned ([`plan`] or [`plan_release`]): the download, its checksum and
+/// the manifest, without asking the source for the versions again.
+pub fn install_steps(
+    source: &dyn Source,
+    target: &Target,
+    steps: Vec<Step>,
+    home: &Path,
+    progress: &dyn Fn(&str, f32),
+) -> Result<Vec<Entry>, String> {
     let folder = |kind| target.folder(kind).expect("plan checks every kind");
     let was = Installed::load(home).entries;
     let done = installed::put(source, steps, home, &folder, progress)?;

@@ -98,6 +98,7 @@ impl Fake {
             loaders: self.projects[id].loaders.clone(),
             files: vec![file],
             required: needs.iter().map(|s| s.to_string()).collect(),
+            release: true,
             blocked: None,
         };
         let mut served = body.to_vec();

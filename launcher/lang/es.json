@@ -960,5 +960,20 @@
   "Lower settings give more FPS. A preset applies to Minecraft's options.txt and memory the next time the game starts.": "Ajustes más bajos dan más FPS. Un ajuste se aplica a options.txt y a la memoria la próxima vez que se inicie el juego.",
   "Quit the game first: it saves its own settings when it closes.": "Cierra primero el juego: guarda sus propios ajustes al cerrarse.",
   "Applied {preset}: render distance {distance} and {mb} MB of memory.": "Aplicado: {preset}, distancia de renderizado {distance} y {mb} MB de memoria.",
-  "A copy of your original options.txt is kept as {file}.": "Se guarda una copia de tu options.txt original como {file}."
+  "A copy of your original options.txt is kept as {file}.": "Se guarda una copia de tu options.txt original como {file}.",
+  "Performance mods": "Mods de rendimiento",
+  "One-click performance mods need Fabric or Quilt. Give this instance a loader first.": "Los mods de rendimiento con un clic necesitan Fabric o Quilt. Añade primero un cargador a esta instancia.",
+  "Install performance mods": "Instalar mods de rendimiento",
+  "Adds Sodium, Lithium, FerriteCore, Krypton, ImmediatelyFast, EntityCulling, MoreCulling and ModernFix from Modrinth, each file checked. Restart the game after installing them.": "Añade Sodium, Lithium, FerriteCore, Krypton, ImmediatelyFast, EntityCulling, MoreCulling y ModernFix desde Modrinth, con cada archivo verificado. Reinicia el juego después de instalarlos.",
+  "Installing {mod}… ({done} of {total})": "Instalando {mod}… ({done} de {total})",
+  "Installing mods…": "Instalando mods…",
+  "{mod} {version} — installed.": "{mod} {version} — instalado.",
+  "{mod} {version} — updated.": "{mod} {version} — actualizado.",
+  "{mod} {version} — already installed.": "{mod} {version} — ya instalado.",
+  "{mod} — no version for Minecraft {version} yet.": "{mod} — todavía no hay versión para Minecraft {version}.",
+  "{mod} — not installed: OptiFine ({files}) is in mods, and the two crash together. Remove OptiFine for Sodium's FPS gain.": "{mod} — no instalado: OptiFine ({files}) está en mods, y los dos se cierran juntos. Quita OptiFine para ganar los FPS de Sodium.",
+  "{mod} — not installed: {file} is already in mods, outside the launcher. Remove it to let the launcher install it.": "{mod} — no instalado: {file} ya está en mods, fuera del launcher. Quítalo para que el launcher pueda instalarlo.",
+  "{mod} — not installed: {error}": "{mod} — no instalado: {error}",
+  "Performance mods are ready. Restart the game to use them.": "Los mods de rendimiento están listos. Reinicia el juego para usarlos.",
+  "{done} of {total} performance mods are ready. The lines above say what was not.": "{done} de {total} mods de rendimiento están listos. Las líneas de arriba dicen cuáles no."
 }

@@ -324,6 +324,7 @@ fn version_of(
             primary: true,
         }],
         required: v.requires.iter().map(|r| r.id.clone()).collect(),
+        release: true,
         blocked: index
             .revoked(&p.id, &v.file.sha256)
             .map(|r| format!("taken down: {}", r.reason))

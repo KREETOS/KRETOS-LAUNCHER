@@ -23,6 +23,7 @@ fn version(id: &str, games: &[&str], loaders: &[&str]) -> Version {
             primary: true,
         }],
         required: Vec::new(),
+        release: true,
         blocked: None,
     }
 }
@@ -247,6 +248,7 @@ fn modrinth_answers() {
 
     let version = json!({
         "id": "tvGVYMD4", "version_number": "1.11.1", "date_published": "2026-10-20T02:23:13Z",
+        "version_type": "beta",
         "game_versions": ["26.2", "26.3"], "loaders": ["minecraft"],
         "dependencies": [
             {"project_id": "need", "dependency_type": "required"},
@@ -263,6 +265,11 @@ fn modrinth_answers() {
     let ver = modrinth::parse_version(&version).unwrap();
     assert_eq!(ver.required, ["need"]);
     assert_eq!(ver.files[0].sha512.as_deref(), Some("ab12"));
+    // The one-click performance set only takes a release, never a beta or an alpha.
+    assert!(!ver.release);
+    let mut stable = version.clone();
+    stable["version_type"] = "release".into();
+    assert!(modrinth::parse_version(&stable).unwrap().release);
     let file = ver.file().unwrap();
     assert_eq!(file.name, "c.zip");
     assert_eq!(file.checksum(), Some(("SHA-512", "ef56")));

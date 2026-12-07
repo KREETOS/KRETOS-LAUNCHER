@@ -190,6 +190,8 @@ pub(super) fn parse_file(f: &Value) -> Option<Version> {
             .filter(|d| d["relationType"].as_u64() == Some(REQUIRED))
             .filter_map(|d| d["modId"].as_u64().map(|id| id.to_string()))
             .collect(),
+        // 1 is a release; 2 and 3 are a beta and an alpha.
+        release: f["releaseType"].as_u64() == Some(1),
         blocked: url
             .is_none()
             .then(|| "Its author allows downloads from CurseForge's own site only.".to_owned()),

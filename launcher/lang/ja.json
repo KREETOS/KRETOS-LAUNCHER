@@ -960,5 +960,20 @@
   "Lower settings give more FPS. A preset applies to Minecraft's options.txt and memory the next time the game starts.": "設定を下げると FPS が上がります。プリセットは次回のゲーム起動時に options.txt とメモリに適用されます。",
   "Quit the game first: it saves its own settings when it closes.": "先にゲームを終了してください。ゲームは終了時に独自の設定を保存します。",
   "Applied {preset}: render distance {distance} and {mb} MB of memory.": "適用しました: {preset}、描画距離 {distance}、メモリ {mb} MB。",
-  "A copy of your original options.txt is kept as {file}.": "元の options.txt のコピーは {file} として保存されます。"
+  "A copy of your original options.txt is kept as {file}.": "元の options.txt のコピーは {file} として保存されます。",
+  "Performance mods": "パフォーマンスMOD",
+  "One-click performance mods need Fabric or Quilt. Give this instance a loader first.": "ワンクリックのパフォーマンスMODには Fabric または Quilt が必要です。先にこのインスタンスへローダーを追加してください。",
+  "Install performance mods": "パフォーマンスMODをインストール",
+  "Adds Sodium, Lithium, FerriteCore, Krypton, ImmediatelyFast, EntityCulling, MoreCulling and ModernFix from Modrinth, each file checked. Restart the game after installing them.": "Modrinth から Sodium、Lithium、FerriteCore、Krypton、ImmediatelyFast、EntityCulling、MoreCulling、ModernFix を追加します。各ファイルは検証されます。インストール後にゲームを再起動してください。",
+  "Installing {mod}… ({done} of {total})": "{mod} をインストール中… ({done}/{total})",
+  "Installing mods…": "MODをインストール中…",
+  "{mod} {version} — installed.": "{mod} {version} — インストール済み。",
+  "{mod} {version} — updated.": "{mod} {version} — 更新済み。",
+  "{mod} {version} — already installed.": "{mod} {version} — すでにインストール済み。",
+  "{mod} — no version for Minecraft {version} yet.": "{mod} — Minecraft {version} 用のバージョンはまだありません。",
+  "{mod} — not installed: OptiFine ({files}) is in mods, and the two crash together. Remove OptiFine for Sodium's FPS gain.": "{mod} — インストールされていません: OptiFine ({files}) が mods にあり、両方一緒にクラッシュします。Sodium の FPS 向上には OptiFine を削除してください。",
+  "{mod} — not installed: {file} is already in mods, outside the launcher. Remove it to let the launcher install it.": "{mod} — インストールされていません: {file} はランチャー外で mods にすでにあります。ランチャーでインストールするには削除してください。",
+  "{mod} — not installed: {error}": "{mod} — インストールされていません: {error}",
+  "Performance mods are ready. Restart the game to use them.": "パフォーマンスMODの準備ができました。ゲームを再起動して使用してください。",
+  "{done} of {total} performance mods are ready. The lines above say what was not.": "{total} 個中 {done} 個のパフォーマンスMODの準備ができました。上の行に、できなかったものが示されています。"
 }

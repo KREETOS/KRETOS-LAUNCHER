@@ -92,6 +92,7 @@ impl Fake {
                 loaders: strings(loaders),
                 files: vec![file],
                 required: strings(needs),
+                release: true,
                 blocked: None,
             },
         );

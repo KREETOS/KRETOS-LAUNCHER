@@ -170,6 +170,9 @@ pub(super) fn parse_version(v: &Value) -> Option<Version> {
         loaders: strings(&v["loaders"]),
         files,
         required,
+        release: v["version_type"]
+            .as_str()
+            .is_none_or(|kind| kind == "release"),
         blocked: None,
     })
 }

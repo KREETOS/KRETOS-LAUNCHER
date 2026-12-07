@@ -715,7 +715,7 @@ impl Launcher {
         // fall back to a Java instance so Home opens on something playable.
         if this.selected_instance().is_some_and(|i| i.java.is_none()) {
             if let Some(java) = instances::list().into_iter().find(|i| i.java.is_some()) {
-                let _ = instances::select(&java.id);
+                this.select_instance(&java);
                 this.reload_instances();
             }
         }
@@ -1416,6 +1416,7 @@ impl Launcher {
         }
         changed |= self.servers_tick();
         changed |= self.mods_tick();
+        changed |= self.performance_tick();
         changed |= self.github_tick();
         changed |= self.native_log_read(cx);
         if let Some(sign_in) = &self.sign_in {

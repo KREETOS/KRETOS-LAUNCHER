@@ -960,5 +960,20 @@
   "Lower settings give more FPS. A preset applies to Minecraft's options.txt and memory the next time the game starts.": "更低的设置能提高帧数。预设会在游戏下次启动时应用到 options.txt 和内存。",
   "Quit the game first: it saves its own settings when it closes.": "请先退出游戏：游戏关闭时会保存自己的设置。",
   "Applied {preset}: render distance {distance} and {mb} MB of memory.": "已应用 {preset}：渲染距离 {distance}，内存 {mb} MB。",
-  "A copy of your original options.txt is kept as {file}.": "原始 options.txt 的副本保存为 {file}。"
+  "A copy of your original options.txt is kept as {file}.": "原始 options.txt 的副本保存为 {file}。",
+  "Performance mods": "性能模组",
+  "One-click performance mods need Fabric or Quilt. Give this instance a loader first.": "一键安装性能模组需要 Fabric 或 Quilt。请先为此实例添加加载器。",
+  "Install performance mods": "安装性能模组",
+  "Adds Sodium, Lithium, FerriteCore, Krypton, ImmediatelyFast, EntityCulling, MoreCulling and ModernFix from Modrinth, each file checked. Restart the game after installing them.": "从 Modrinth 添加 Sodium、Lithium、FerriteCore、Krypton、ImmediatelyFast、EntityCulling、MoreCulling 和 ModernFix，每个文件都会校验。安装后请重启游戏。",
+  "Installing {mod}… ({done} of {total})": "正在安装 {mod}…（{done}/{total}）",
+  "Installing mods…": "正在安装模组…",
+  "{mod} {version} — installed.": "{mod} {version} — 已安装。",
+  "{mod} {version} — updated.": "{mod} {version} — 已更新。",
+  "{mod} {version} — already installed.": "{mod} {version} — 已安装（无需更新）。",
+  "{mod} — no version for Minecraft {version} yet.": "{mod} — 还没有适用于 Minecraft {version} 的版本。",
+  "{mod} — not installed: OptiFine ({files}) is in mods, and the two crash together. Remove OptiFine for Sodium's FPS gain.": "{mod} — 未安装：mods 中有 OptiFine（{files}），两者同时加载会崩溃。要获得 Sodium 的 FPS 提升，请移除 OptiFine。",
+  "{mod} — not installed: {file} is already in mods, outside the launcher. Remove it to let the launcher install it.": "{mod} — 未安装：mods 中已有启动器之外的 {file}。请移除它，以便启动器安装。",
+  "{mod} — not installed: {error}": "{mod} — 未安装：{error}",
+  "Performance mods are ready. Restart the game to use them.": "性能模组已就绪。重启游戏即可使用。",
+  "{done} of {total} performance mods are ready. The lines above say what was not.": "{total} 个性能模组中有 {done} 个已就绪。上面的行说明了哪些未就绪。"
 }

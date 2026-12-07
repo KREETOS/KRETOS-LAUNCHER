@@ -6,8 +6,11 @@ use gpui::{
     canvas, relative, Bounds, FontWeight, MouseButton, MouseDownEvent, MouseMoveEvent,
     MouseUpEvent, Pixels, Point,
 };
+use horizon_launcher::browser::java_instance::Target;
 use horizon_launcher::launch;
 use horizon_launcher::performance::{self, Preset, BACKUP};
+use horizon_launcher::performance_mods::{self, Outcome};
+use std::sync::mpsc::{channel, Receiver, Sender};
 
 pub(super) struct LaunchPanel {
     /// The instance it is for: picking another closes it.
@@ -52,11 +55,50 @@ impl MemorySlider {
     }
 }
 
+/// What the performance mods thread sends.
+pub(super) enum PerformanceModsEvent {
+    Progress(performance_mods::Progress),
+    Done(Result<performance_mods::Summary, String>),
+}
+
+/// One run of the one-click performance set, for the instance it was started on.
+struct PerformanceModsRun {
+    instance: String,
+    /// Whether the run is going (it stays true between the click and the first progress line).
+    busy: bool,
+    /// The mod being downloaded, while the run is going.
+    progress: Option<performance_mods::Progress>,
+    result: Option<Result<performance_mods::Summary, String>>,
+}
+
 /// The performance preset row on Home. `saved` is about the instance in `shown`.
-#[derive(Default)]
 pub(super) struct PerformanceRow {
     shown: Option<String>,
     saved: Option<Result<performance::Applied, String>>,
+    /// The one-click performance set's run, if one was started from Home.
+    mods: Option<PerformanceModsRun>,
+    mods_tx: Sender<PerformanceModsEvent>,
+    mods_rx: Receiver<PerformanceModsEvent>,
+}
+
+impl Default for PerformanceRow {
+    fn default() -> Self {
+        let (mods_tx, mods_rx) = channel();
+        Self {
+            shown: None,
+            saved: None,
+            mods: None,
+            mods_tx,
+            mods_rx,
+        }
+    }
+}
+
+impl PerformanceRow {
+    /// Whether a run of the performance set is downloading now.
+    fn mods_busy(&self) -> bool {
+        self.mods.as_ref().is_some_and(|m| m.busy)
+    }
 }
 
 /// A Linux switch: which one, its label, and what it does.
@@ -389,13 +431,216 @@ impl Launcher {
         )
     }
 
+    /// Called with the launcher's other work: what the performance set's thread sent.
+    pub(super) fn performance_tick(&mut self) -> bool {
+        let mut changed = false;
+        while let Ok(event) = self.performance.mods_rx.try_recv() {
+            changed = true;
+            let Some(run) = self.performance.mods.as_mut() else {
+                continue;
+            };
+            match event {
+                PerformanceModsEvent::Progress(progress) => run.progress = Some(progress),
+                PerformanceModsEvent::Done(result) => {
+                    run.busy = false;
+                    run.result = Some(result);
+                }
+            }
+        }
+        changed
+    }
+
+    /// The one-click performance set: the Modrinth mods that raise FPS, resolved for this
+    /// instance and installed with their checksums checked. The game picks them up on restart.
+    fn performance_mods_section(
+        &mut self,
+        id: &str,
+        home: &std::path::Path,
+        target: &Target,
+        running: bool,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let t = self.theme;
+        let mut section = div().flex().flex_col().gap(px(6.));
+        if !performance_mods::supports(target) {
+            return section
+                .child(
+                    blocks::pixel(14., FontWeight::MEDIUM)
+                        .text_color(t.ink)
+                        .child(tr("Performance mods")),
+                )
+                .child(text(theme::CAPTION).text_color(t.muted).child(tr(
+                    "One-click performance mods need Fabric or Quilt. Give this instance a \
+                             loader first.",
+                )));
+        }
+        let busy = self.performance.mods_busy();
+        let install = button(
+            "performance-mods-install",
+            tr("Install performance mods"),
+            Kind::Secondary,
+            &t,
+        );
+        let install = if running || busy {
+            disabled(install)
+        } else {
+            let tx = self.performance.mods_tx.clone();
+            let id = id.to_string();
+            let home = home.to_path_buf();
+            let target = target.clone();
+            install.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.performance.mods = Some(PerformanceModsRun {
+                    instance: id.clone(),
+                    busy: true,
+                    progress: None,
+                    result: None,
+                });
+                let tx = tx.clone();
+                let home = home.clone();
+                let target = target.clone();
+                std::thread::spawn(move || {
+                    let result = performance_mods::install(&target, &home, &|progress| {
+                        let _ = tx.send(PerformanceModsEvent::Progress(progress));
+                    });
+                    let _ = tx.send(PerformanceModsEvent::Done(result));
+                });
+                cx.notify();
+            }))
+        };
+        section = section
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.))
+                    .child(
+                        blocks::pixel(14., FontWeight::MEDIUM)
+                            .text_color(t.ink)
+                            .child(tr("Performance mods")),
+                    )
+                    .child(install),
+            )
+            .child(text(theme::CAPTION).text_color(t.muted).child(tr(
+                "Adds Sodium, Lithium, FerriteCore, Krypton, ImmediatelyFast, EntityCulling, \
+                 MoreCulling and ModernFix from Modrinth, each file checked. Restart the game \
+                 after installing them.",
+            )));
+        if running {
+            section = section.child(text(theme::CAPTION).text_color(t.warn).child(tr(
+                "Quit the game first: it saves its own settings when it closes.",
+            )));
+        }
+        let Some(run) = self.performance.mods.as_ref().filter(|r| r.instance == id) else {
+            return section;
+        };
+        if run.busy {
+            let fraction = run.progress.as_ref().map_or(0., |p| p.fraction);
+            let line = match &run.progress {
+                Some(p) if p.index > 0 => trf(
+                    "Installing {mod}… ({done} of {total})",
+                    &[
+                        ("mod", &p.title),
+                        ("done", &p.index.to_string()),
+                        ("total", &p.total.to_string()),
+                    ],
+                ),
+                _ => tr("Installing mods…").to_string(),
+            };
+            section = section
+                .child(progress_bar(Some((fraction, fraction)), &t))
+                .child(text(theme::CAPTION).text_color(t.muted).child(line));
+        }
+        match &run.result {
+            Some(Err(e)) => {
+                section = section.child(text(theme::CAPTION).text_color(t.danger).child(e.clone()));
+            }
+            Some(Ok(summary)) => {
+                let mut lines = div().flex().flex_col().gap(px(2.));
+                for outcome in &summary.outcomes {
+                    let (color, line) = match outcome {
+                        Outcome::Installed { title, version } => (
+                            t.ink_soft,
+                            trf(
+                                "{mod} {version} — installed.",
+                                &[("mod", title), ("version", version)],
+                            ),
+                        ),
+                        Outcome::Updated { title, version } => (
+                            t.ink_soft,
+                            trf(
+                                "{mod} {version} — updated.",
+                                &[("mod", title), ("version", version)],
+                            ),
+                        ),
+                        Outcome::Already { title, version } => (
+                            t.muted,
+                            trf(
+                                "{mod} {version} — already installed.",
+                                &[("mod", title), ("version", version)],
+                            ),
+                        ),
+                        Outcome::NoVersion { title, minecraft } => (
+                            t.warn,
+                            trf(
+                                "{mod} — no version for Minecraft {version} yet.",
+                                &[("mod", title), ("version", minecraft)],
+                            ),
+                        ),
+                        Outcome::Optifine { title, files } => (
+                            t.warn,
+                            trf(
+                                "{mod} — not installed: OptiFine ({files}) is in mods, and the \
+                                 two crash together. Remove OptiFine for Sodium's FPS gain.",
+                                &[("mod", title), ("files", files)],
+                            ),
+                        ),
+                        Outcome::Existing { title, file } => (
+                            t.warn,
+                            trf(
+                                "{mod} — not installed: {file} is already in mods, outside the \
+                                 launcher. Remove it to let the launcher install it.",
+                                &[("mod", title), ("file", file)],
+                            ),
+                        ),
+                        Outcome::Failed { title, error } => (
+                            t.danger,
+                            trf(
+                                "{mod} — not installed: {error}",
+                                &[("mod", title), ("error", error)],
+                            ),
+                        ),
+                    };
+                    lines = lines.child(text(theme::CAPTION).text_color(color).child(line));
+                }
+                let ready = if summary.ready() == summary.total() {
+                    tr("Performance mods are ready. Restart the game to use them.").to_string()
+                } else {
+                    trf(
+                        "{done} of {total} performance mods are ready. The lines above say what \
+                         was not.",
+                        &[
+                            ("done", &summary.ready().to_string()),
+                            ("total", &summary.total().to_string()),
+                        ],
+                    )
+                };
+                section = section
+                    .child(lines)
+                    .child(text(theme::CAPTION).text_color(t.muted).child(ready));
+            }
+            None => {}
+        }
+        section
+    }
+
     /// The performance preset row on Home, for a Minecraft: Java Edition instance: lower the
     /// game's settings and its heap without editing `options.txt` by hand. The game reads its
     /// settings when it starts, so a preset takes effect next time and the row says so.
     pub(super) fn performance_row(&mut self, cx: &mut Context<Self>) -> Option<Div> {
         let t = self.theme;
         let instance = self.selected_instance()?.clone();
-        instance.java.as_ref()?;
+        let java = instance.java.as_ref()?;
         if self.performance.shown.as_deref() != Some(instance.id.as_str()) {
             self.performance.saved = None;
             self.performance.shown = Some(instance.id.clone());
@@ -469,6 +714,9 @@ impl Launcher {
                 .child(e.clone())
                 .into_any_element(),
         });
+        let target = java.target();
+        let mods =
+            self.performance_mods_section(&instance.id, &instance.home, &target, running, cx);
         Some(
             blocks::panel(&t)
                 .flex()
@@ -492,7 +740,14 @@ impl Launcher {
                         .child(div().flex().gap(px(6.)).children(presets)),
                 )
                 .child(text(theme::CAPTION).text_color(t.muted).child(note))
-                .children(saved),
+                .children(saved)
+                .child(
+                    div()
+                        .pt(px(10.))
+                        .border_t_1()
+                        .border_color(t.rule)
+                        .child(mods),
+                ),
         )
     }
 
