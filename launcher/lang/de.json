@@ -975,5 +975,14 @@
   "{mod} — not installed: {file} is already in mods, outside the launcher. Remove it to let the launcher install it.": "{mod} — nicht installiert: {file} liegt bereits in mods, außerhalb des Launchers. Entferne es, damit der Launcher es installieren kann.",
   "{mod} — not installed: {error}": "{mod} — nicht installiert: {error}",
   "Performance mods are ready. Restart the game to use them.": "Die Performance-Mods sind bereit. Starte das Spiel neu, um sie zu nutzen.",
-  "{done} of {total} performance mods are ready. The lines above say what was not.": "{done} von {total} Performance-Mods sind bereit. Die Zeilen oben sagen, was nicht."
+  "{done} of {total} performance mods are ready. The lines above say what was not.": "{done} von {total} Performance-Mods sind bereit. Die Zeilen oben sagen, was nicht.",
+  "Checking for updates…": "Suche nach Updates…",
+  "All performance mods are up to date.": "Alle Performance-Mods sind aktuell.",
+  "{done} of {total} performance mods are up to date.": "{done} von {total} Performance-Mods sind aktuell.",
+  "Use the button above to update and repair them.": "Nutze die Schaltfläche oben, um sie zu aktualisieren und zu reparieren.",
+  "Update and repair": "Aktualisieren und reparieren",
+  "{mod} {from} → {to} is available.": "{mod} {from} → {to} ist verfügbar.",
+  "{mod} {version} — not installed yet.": "{mod} {version} — noch nicht installiert.",
+  "{mod} {version} — the file is missing or damaged; install again to repair it.": "{mod} {version} — die Datei fehlt oder ist beschädigt; installiere erneut, um sie zu reparieren.",
+  "{mod} — could not check: {error}": "{mod} — Prüfung fehlgeschlagen: {error}"
 }

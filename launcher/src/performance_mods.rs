@@ -4,9 +4,10 @@
 //! `mod-browser.json` like any other install. A mod that has no release for the instance, or one
 //! that is already there, does not stop the others.
 
-use crate::browser::installed::Installed;
+use crate::browser::installed::{Entry, Installed};
 use crate::browser::java_instance::{self, Target};
 use crate::browser::{self, Source, SourceId};
+use sha2::Digest;
 use std::fs;
 use std::path::Path;
 
@@ -137,6 +138,104 @@ impl Summary {
     }
 }
 
+/// What [`check`] found for one mod of the set.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CheckOutcome {
+    /// The release for this instance is in `mods/`, and its checksum matches.
+    Current {
+        title: String,
+        version: String,
+    },
+    /// A newer release is out.
+    Update {
+        title: String,
+        from: String,
+        to: String,
+    },
+    /// The set was never installed here.
+    Missing {
+        title: String,
+        version: String,
+    },
+    /// The manifest lists it, but its file is gone or its checksum doesn't match.
+    Repair {
+        title: String,
+        version: String,
+    },
+    NoVersion {
+        title: String,
+        minecraft: String,
+    },
+    Optifine {
+        title: String,
+        files: String,
+    },
+    Existing {
+        title: String,
+        file: String,
+    },
+    Failed {
+        title: String,
+        error: String,
+    },
+}
+
+impl CheckOutcome {
+    pub fn title(&self) -> &str {
+        match self {
+            Self::Current { title, .. }
+            | Self::Update { title, .. }
+            | Self::Missing { title, .. }
+            | Self::Repair { title, .. }
+            | Self::NoVersion { title, .. }
+            | Self::Optifine { title, .. }
+            | Self::Existing { title, .. }
+            | Self::Failed { title, .. } => title,
+        }
+    }
+
+    /// Whether the mod is installed at the release for this instance.
+    pub fn ready(&self) -> bool {
+        matches!(self, Self::Current { .. })
+    }
+
+    /// Whether installing the set would change this mod's files.
+    pub fn needs_work(&self) -> bool {
+        matches!(
+            self,
+            Self::Update { .. } | Self::Missing { .. } | Self::Repair { .. }
+        )
+    }
+}
+
+/// What a check of the set came to: one outcome per mod of [`MODS`], in its order.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Check {
+    pub outcomes: Vec<CheckOutcome>,
+}
+
+impl Check {
+    pub fn total(&self) -> usize {
+        self.outcomes.len()
+    }
+
+    pub fn ready(&self) -> usize {
+        self.outcomes.iter().filter(|o| o.ready()).count()
+    }
+
+    /// How many mods an install would update, add or repair.
+    pub fn changes(&self) -> usize {
+        self.outcomes.iter().filter(|o| o.needs_work()).count()
+    }
+
+    pub fn missing(&self) -> usize {
+        self.outcomes
+            .iter()
+            .filter(|o| matches!(o, CheckOutcome::Missing { .. }))
+            .count()
+    }
+}
+
 /// What the background sends while the set downloads.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Progress {
@@ -211,6 +310,102 @@ pub(crate) fn install_with(
     Summary { outcomes }
 }
 
+/// Looks for updates, missing files and damaged files in `home`, without downloading anything.
+pub fn check(target: &Target, home: &Path) -> Result<Check, String> {
+    let source = browser::source(SourceId::Modrinth)
+        .ok_or_else(|| "Modrinth isn't set up in this launcher.".to_string())?;
+    Ok(check_with(&*source, target, home))
+}
+
+/// [`check`] against a source given rather than looked up, for tests without the network.
+pub(crate) fn check_with(source: &dyn Source, target: &Target, home: &Path) -> Check {
+    let optifine = optifine(home);
+    let installed = Installed::load(home);
+    Check {
+        outcomes: MODS
+            .iter()
+            .map(|m| one_check(source, target, home, &installed, m, &optifine))
+            .collect(),
+    }
+}
+
+fn one_check(
+    source: &dyn Source,
+    target: &Target,
+    home: &Path,
+    installed: &Installed,
+    m: &Mod,
+    optifine: &[String],
+) -> CheckOutcome {
+    if m.slug == "sodium" && !optifine.is_empty() {
+        return CheckOutcome::Optifine {
+            title: m.title.into(),
+            files: optifine.join(", "),
+        };
+    }
+    if let Some(file) = manual(home, installed, m) {
+        return CheckOutcome::Existing {
+            title: m.title.into(),
+            file,
+        };
+    }
+    let project = match source.project(m.slug) {
+        Ok(project) => project,
+        Err(error) => return check_failed(m, error),
+    };
+    let versions = match source.versions(&project) {
+        Ok(versions) => versions,
+        Err(error) => return check_failed(m, error),
+    };
+    let Some(version) = target.pick_release(project.kind, &versions) else {
+        return CheckOutcome::NoVersion {
+            title: m.title.into(),
+            minecraft: target.minecraft.clone(),
+        };
+    };
+    match installed.find(project.source, &project.id) {
+        None => CheckOutcome::Missing {
+            title: m.title.into(),
+            version: version.number.clone(),
+        },
+        Some(entry) if entry.version != version.id => CheckOutcome::Update {
+            title: m.title.into(),
+            from: entry.number.clone(),
+            to: version.number.clone(),
+        },
+        Some(entry) if file_ok(home, entry) => CheckOutcome::Current {
+            title: m.title.into(),
+            version: entry.number.clone(),
+        },
+        Some(entry) => CheckOutcome::Repair {
+            title: m.title.into(),
+            version: entry.number.clone(),
+        },
+    }
+}
+
+fn check_failed(m: &Mod, error: String) -> CheckOutcome {
+    CheckOutcome::Failed {
+        title: m.title.into(),
+        error,
+    }
+}
+
+/// Whether the entry's file is there and hashes to the checksum the download was checked against.
+fn file_ok(home: &Path, entry: &Entry) -> bool {
+    let Some(want) = entry.checksum.strip_prefix("SHA-512:") else {
+        return false;
+    };
+    let Ok(bytes) = fs::read(home.join(&entry.file)) else {
+        return false;
+    };
+    let got: String = sha2::Sha512::digest(&bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    got.eq_ignore_ascii_case(want)
+}
+
 fn one(
     source: &dyn Source,
     target: &Target,
@@ -258,17 +453,27 @@ fn one(
         .find(|s| s.project.id == project.id)
         .map(|s| s.version.number.clone())
         .unwrap_or_default();
-    // Everything the install would put in is already at that version, dependencies included.
+    // Everything the install would put in is already at that version with an intact file,
+    // dependencies included.
     let up_to_date = steps.iter().all(|s| {
         installed
             .find(s.project.source, &s.project.id)
-            .is_some_and(|e| e.version == s.version.id)
+            .is_some_and(|e| e.version == s.version.id && file_ok(home, e))
     });
     if up_to_date {
         return Outcome::Already {
             title: m.title.into(),
             version,
         };
+    }
+    // `put` keeps a manifest entry at the same version only while its file is there: drop a file
+    // that is gone or damaged so the install writes it again.
+    for s in &steps {
+        if let Some(e) = installed.find(s.project.source, &s.project.id) {
+            if e.version == s.version.id && !file_ok(home, e) {
+                let _ = fs::remove_file(home.join(&e.file));
+            }
+        }
     }
     let had = installed.find(project.source, &project.id).is_some();
     match java_instance::install_steps(source, target, steps, home, &|_, f| progress(f)) {
@@ -452,6 +657,14 @@ mod tests {
             .unwrap_or_else(|| panic!("{title} is missing from {summary:?}"))
     }
 
+    fn checked<'a>(check: &'a Check, title: &str) -> &'a CheckOutcome {
+        check
+            .outcomes
+            .iter()
+            .find(|o| o.title() == title)
+            .unwrap_or_else(|| panic!("{title} is missing from {check:?}"))
+    }
+
     #[test]
     fn the_set_installs_every_mod_from_modrinth() {
         let fake = Fake::set();
@@ -510,6 +723,107 @@ mod tests {
             "{summary:?}"
         );
         assert_eq!(fake.fetched.load(Ordering::Relaxed), before, "no download");
+    }
+
+    #[test]
+    fn a_check_names_updates_missing_files_and_damaged_files() {
+        let mut fake = Fake::set();
+        let home = home("check");
+        install_with(&fake, &target(), &home, NONE);
+        fake.add("sodium", "2.0.0", true);
+        fs::remove_file(home.join("mods/lithium-fabric-1.0.0.jar")).unwrap();
+        fs::write(home.join("mods/krypton-1.0.0.jar"), b"damaged").unwrap();
+
+        let check = check_with(&fake, &target(), &home);
+
+        assert!(
+            matches!(
+                checked(&check, "Sodium"),
+                CheckOutcome::Update { from, to, .. } if from == "1.0.0" && to == "2.0.0"
+            ),
+            "{:?}",
+            checked(&check, "Sodium")
+        );
+        assert!(matches!(
+            checked(&check, "Lithium"),
+            CheckOutcome::Repair { .. }
+        ));
+        assert!(matches!(
+            checked(&check, "Krypton"),
+            CheckOutcome::Repair { .. }
+        ));
+        assert!(matches!(
+            checked(&check, "FerriteCore"),
+            CheckOutcome::Current { .. }
+        ));
+        assert_eq!(check.changes(), 3);
+        assert_eq!(check.missing(), 0);
+        assert_eq!(check.ready(), MODS.len() - 3);
+    }
+
+    #[test]
+    fn a_fresh_instance_has_the_whole_set_to_install() {
+        let fake = Fake::set();
+        let home = home("fresh-check");
+
+        let check = check_with(&fake, &target(), &home);
+
+        assert_eq!(check.total(), MODS.len());
+        assert_eq!(check.missing(), MODS.len());
+        assert_eq!(check.changes(), MODS.len());
+        assert_eq!(check.ready(), 0);
+    }
+
+    #[test]
+    fn installing_repairs_files_and_removes_the_old_jar() {
+        let mut fake = Fake::set();
+        let home = home("repair");
+        install_with(&fake, &target(), &home, NONE);
+        fake.add("sodium", "2.0.0", true);
+        fs::remove_file(home.join("mods/lithium-fabric-1.0.0.jar")).unwrap();
+        fs::write(home.join("mods/krypton-1.0.0.jar"), b"damaged").unwrap();
+
+        let summary = install_with(&fake, &target(), &home, NONE);
+
+        assert!(matches!(
+            outcome(&summary, "Sodium"),
+            Outcome::Updated { .. }
+        ));
+        assert!(outcome(&summary, "Lithium").ready());
+        assert!(outcome(&summary, "Krypton").ready());
+        assert!(home.join("mods/sodium-fabric-2.0.0.jar").exists());
+        assert!(
+            !home.join("mods/sodium-fabric-1.0.0.jar").exists(),
+            "the old jar is gone"
+        );
+        assert_eq!(
+            fs::read(home.join("mods/krypton-1.0.0.jar")).unwrap(),
+            b"krypton 1.0.0"
+        );
+        let after = check_with(&fake, &target(), &home);
+        assert_eq!(after.changes(), 0, "{after:?}");
+        assert_eq!(after.ready(), MODS.len());
+    }
+
+    #[test]
+    fn a_check_reports_optifine_and_a_manual_jar_like_an_install_does() {
+        let fake = Fake::set();
+        let home = home("check-special");
+        fs::write(home.join("mods/OptiFine_1.21.4_HD_U_I8.jar"), b"optifine").unwrap();
+        fs::write(home.join("mods/lithium-fabric-0.5.8.jar"), b"old").unwrap();
+
+        let check = check_with(&fake, &target(), &home);
+
+        assert!(matches!(
+            checked(&check, "Sodium"),
+            CheckOutcome::Optifine { files, .. } if files.contains("OptiFine")
+        ));
+        assert!(matches!(
+            checked(&check, "Lithium"),
+            CheckOutcome::Existing { file, .. } if file == "lithium-fabric-0.5.8.jar"
+        ));
+        assert_eq!(check.ready(), 0);
+        assert_eq!(check.changes(), 6, "the other six go in");
     }
 
     #[test]

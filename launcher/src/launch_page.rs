@@ -9,7 +9,7 @@ use gpui::{
 use horizon_launcher::browser::java_instance::Target;
 use horizon_launcher::launch;
 use horizon_launcher::performance::{self, Preset, BACKUP};
-use horizon_launcher::performance_mods::{self, Outcome};
+use horizon_launcher::performance_mods::{self, CheckOutcome, Outcome};
 use std::sync::mpsc::{channel, Receiver, Sender};
 
 pub(super) struct LaunchPanel {
@@ -59,6 +59,7 @@ impl MemorySlider {
 pub(super) enum PerformanceModsEvent {
     Progress(performance_mods::Progress),
     Done(Result<performance_mods::Summary, String>),
+    Checked(Result<performance_mods::Check, String>),
 }
 
 /// One run of the one-click performance set, for the instance it was started on.
@@ -69,6 +70,23 @@ struct PerformanceModsRun {
     /// The mod being downloaded, while the run is going.
     progress: Option<performance_mods::Progress>,
     result: Option<Result<performance_mods::Summary, String>>,
+    /// Whether the update check is going.
+    checking: bool,
+    /// The last update check; cleared when an install starts or finishes.
+    check: Option<Result<performance_mods::Check, String>>,
+}
+
+impl PerformanceModsRun {
+    fn new(instance: String) -> Self {
+        Self {
+            instance,
+            busy: false,
+            progress: None,
+            result: None,
+            checking: false,
+            check: None,
+        }
+    }
 }
 
 /// The performance preset row on Home. `saved` is about the instance in `shown`.
@@ -98,6 +116,11 @@ impl PerformanceRow {
     /// Whether a run of the performance set is downloading now.
     fn mods_busy(&self) -> bool {
         self.mods.as_ref().is_some_and(|m| m.busy)
+    }
+
+    /// Whether its update check is running now.
+    fn mods_checking(&self) -> bool {
+        self.mods.as_ref().is_some_and(|m| m.checking)
     }
 }
 
@@ -444,6 +467,12 @@ impl Launcher {
                 PerformanceModsEvent::Done(result) => {
                     run.busy = false;
                     run.result = Some(result);
+                    // The check is about the files before this run.
+                    run.check = None;
+                }
+                PerformanceModsEvent::Checked(result) => {
+                    run.checking = false;
+                    run.check = Some(result);
                 }
             }
         }
@@ -474,10 +503,25 @@ impl Launcher {
                              loader first.",
                 )));
         }
-        let busy = self.performance.mods_busy();
+        let busy = self.performance.mods_busy() || self.performance.mods_checking();
+        let check = self
+            .performance
+            .mods
+            .as_ref()
+            .filter(|r| r.instance == id)
+            .and_then(|r| r.check.as_ref());
+        // Once some of the set is in, an install is an update: say so, and repair damaged files.
+        let update = matches!(
+            check,
+            Some(Ok(check)) if check.changes() > 0 && check.ready() > 0
+        );
         let install = button(
             "performance-mods-install",
-            tr("Install performance mods"),
+            if update {
+                tr("Update and repair")
+            } else {
+                tr("Install performance mods")
+            },
             Kind::Secondary,
             &t,
         );
@@ -490,10 +534,8 @@ impl Launcher {
             let target = target.clone();
             install.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.performance.mods = Some(PerformanceModsRun {
-                    instance: id.clone(),
                     busy: true,
-                    progress: None,
-                    result: None,
+                    ..PerformanceModsRun::new(id.clone())
                 });
                 let tx = tx.clone();
                 let home = home.clone();
@@ -503,6 +545,41 @@ impl Launcher {
                         let _ = tx.send(PerformanceModsEvent::Progress(progress));
                     });
                     let _ = tx.send(PerformanceModsEvent::Done(result));
+                });
+                cx.notify();
+            }))
+        };
+        let check_button = button(
+            "performance-mods-check",
+            tr("Check for updates"),
+            Kind::Ghost,
+            &t,
+        );
+        let check_button = if running || busy {
+            disabled(check_button)
+        } else {
+            let tx = self.performance.mods_tx.clone();
+            let id = id.to_string();
+            let home = home.to_path_buf();
+            let target = target.clone();
+            check_button.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                if !this
+                    .performance
+                    .mods
+                    .as_ref()
+                    .is_some_and(|r| r.instance == id)
+                {
+                    this.performance.mods = Some(PerformanceModsRun::new(id.clone()));
+                }
+                let run = this.performance.mods.as_mut().expect("set above");
+                run.checking = true;
+                run.check = None;
+                let tx = tx.clone();
+                let home = home.clone();
+                let target = target.clone();
+                std::thread::spawn(move || {
+                    let result = performance_mods::check(&target, &home);
+                    let _ = tx.send(PerformanceModsEvent::Checked(result));
                 });
                 cx.notify();
             }))
@@ -519,7 +596,14 @@ impl Launcher {
                             .text_color(t.ink)
                             .child(tr("Performance mods")),
                     )
-                    .child(install),
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.))
+                            .child(check_button)
+                            .child(install),
+                    ),
             )
             .child(text(theme::CAPTION).text_color(t.muted).child(tr(
                 "Adds Sodium, Lithium, FerriteCore, Krypton, ImmediatelyFast, EntityCulling, \
@@ -534,6 +618,13 @@ impl Launcher {
         let Some(run) = self.performance.mods.as_ref().filter(|r| r.instance == id) else {
             return section;
         };
+        if run.checking {
+            section = section.child(
+                text(theme::CAPTION)
+                    .text_color(t.muted)
+                    .child(tr("Checking for updates…")),
+            );
+        }
         if run.busy {
             let fraction = run.progress.as_ref().map_or(0., |p| p.fraction);
             let line = match &run.progress {
@@ -630,6 +721,97 @@ impl Launcher {
                     .child(text(theme::CAPTION).text_color(t.muted).child(ready));
             }
             None => {}
+        }
+        if let Some(check) = &run.check {
+            match check {
+                Err(e) => {
+                    section =
+                        section.child(text(theme::CAPTION).text_color(t.danger).child(e.clone()));
+                }
+                Ok(check) => {
+                    let mut lines = div().flex().flex_col().gap(px(2.));
+                    for outcome in &check.outcomes {
+                        let (color, line) = match outcome {
+                            CheckOutcome::Current { .. } => continue,
+                            CheckOutcome::Update { title, from, to } => (
+                                t.ink_soft,
+                                trf(
+                                    "{mod} {from} → {to} is available.",
+                                    &[("mod", title), ("from", from), ("to", to)],
+                                ),
+                            ),
+                            CheckOutcome::Missing { title, version } => (
+                                t.ink_soft,
+                                trf(
+                                    "{mod} {version} — not installed yet.",
+                                    &[("mod", title), ("version", version)],
+                                ),
+                            ),
+                            CheckOutcome::Repair { title, version } => (
+                                t.warn,
+                                trf(
+                                    "{mod} {version} — the file is missing or damaged; install \
+                                     again to repair it.",
+                                    &[("mod", title), ("version", version)],
+                                ),
+                            ),
+                            CheckOutcome::NoVersion { title, minecraft } => (
+                                t.warn,
+                                trf(
+                                    "{mod} — no version for Minecraft {version} yet.",
+                                    &[("mod", title), ("version", minecraft)],
+                                ),
+                            ),
+                            CheckOutcome::Optifine { title, files } => (
+                                t.warn,
+                                trf(
+                                    "{mod} — not installed: OptiFine ({files}) is in mods, and \
+                                     the two crash together. Remove OptiFine for Sodium's FPS \
+                                     gain.",
+                                    &[("mod", title), ("files", files)],
+                                ),
+                            ),
+                            CheckOutcome::Existing { title, file } => (
+                                t.warn,
+                                trf(
+                                    "{mod} — not installed: {file} is already in mods, outside \
+                                     the launcher. Remove it to let the launcher install it.",
+                                    &[("mod", title), ("file", file)],
+                                ),
+                            ),
+                            CheckOutcome::Failed { title, error } => (
+                                t.danger,
+                                trf(
+                                    "{mod} — could not check: {error}",
+                                    &[("mod", title), ("error", error)],
+                                ),
+                            ),
+                        };
+                        lines = lines.child(text(theme::CAPTION).text_color(color).child(line));
+                    }
+                    let summary = if check.ready() == check.total() {
+                        tr("All performance mods are up to date.").to_string()
+                    } else {
+                        trf(
+                            "{done} of {total} performance mods are up to date.",
+                            &[
+                                ("done", &check.ready().to_string()),
+                                ("total", &check.total().to_string()),
+                            ],
+                        )
+                    };
+                    section = section
+                        .child(lines)
+                        .child(text(theme::CAPTION).text_color(t.muted).child(summary));
+                    if check.changes() > 0 {
+                        section = section.child(
+                            text(theme::CAPTION)
+                                .text_color(t.muted)
+                                .child(tr("Use the button above to update and repair them.")),
+                        );
+                    }
+                }
+            }
         }
         section
     }

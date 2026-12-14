@@ -144,10 +144,20 @@ fn installs_with_dependencies_then_updates_and_removes() {
     );
     assert_eq!(Installed::load(&home).entries.len(), 2);
 
-    // Installing again with nothing new downloads nothing.
+    // Installing again with nothing new keeps the files as they are.
+    install(&fake, &addon, false, &home, NONE).unwrap();
+    assert_eq!(
+        fs::read(home.join("resourcepacks/base-1.zip")).unwrap(),
+        b"base pack"
+    );
+
+    // A file removed behind the launcher's back is downloaded again, not reported as installed.
     fs::remove_file(home.join("resourcepacks/base-1.zip")).unwrap();
     install(&fake, &addon, false, &home, NONE).unwrap();
-    assert!(!home.join("resourcepacks/base-1.zip").exists());
+    assert_eq!(
+        fs::read(home.join("resourcepacks/base-1.zip")).unwrap(),
+        b"base pack"
+    );
 
     // An update replaces the old file.
     fake.release("addon", "2", &["base"], b"addon pack v2", false);

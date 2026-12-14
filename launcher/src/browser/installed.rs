@@ -200,7 +200,12 @@ pub(super) fn put(
     for step in steps {
         let p = &step.project;
         let old = installed.find(p.source, &p.id).cloned();
-        if old.as_ref().is_some_and(|o| o.version == step.version.id) {
+        // Same version and the file is still there: nothing to download. A file the player (or a
+        // cleaner) removed is fetched again instead of being reported as installed.
+        if old
+            .as_ref()
+            .is_some_and(|o| o.version == step.version.id && home.join(&o.file).exists())
+        {
             done.push(old.expect("checked"));
             continue;
         }

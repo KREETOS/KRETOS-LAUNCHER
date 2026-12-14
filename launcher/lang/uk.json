@@ -975,5 +975,14 @@
   "{mod} — not installed: {file} is already in mods, outside the launcher. Remove it to let the launcher install it.": "{mod} — не встановлено: {file} уже лежить у mods, поза лаунчером. Видаліть його, щоб лаунчер міг установити мод.",
   "{mod} — not installed: {error}": "{mod} — не встановлено: {error}",
   "Performance mods are ready. Restart the game to use them.": "Моди продуктивності готові. Перезапустіть гру, щоб ними скористатися.",
-  "{done} of {total} performance mods are ready. The lines above say what was not.": "Готові {done} з {total} модів продуктивності. У рядках вище сказано, які ні."
+  "{done} of {total} performance mods are ready. The lines above say what was not.": "Готові {done} з {total} модів продуктивності. У рядках вище сказано, які ні.",
+  "Checking for updates…": "Перевірка оновлень…",
+  "All performance mods are up to date.": "Усі моди продуктивності оновлено.",
+  "{done} of {total} performance mods are up to date.": "{done} з {total} модів продуктивності оновлено.",
+  "Use the button above to update and repair them.": "Натисніть кнопку вище, щоб оновити й відновити їх.",
+  "Update and repair": "Оновити й відновити",
+  "{mod} {from} → {to} is available.": "Доступна версія {mod} {from} → {to}.",
+  "{mod} {version} — not installed yet.": "{mod} {version} — ще не встановлено.",
+  "{mod} {version} — the file is missing or damaged; install again to repair it.": "{mod} {version} — файл відсутній або пошкоджений; встановіть знову, щоб відновити його.",
+  "{mod} — could not check: {error}": "{mod} — не вдалося перевірити: {error}"
 }

@@ -975,5 +975,14 @@
   "{mod} — not installed: {file} is already in mods, outside the launcher. Remove it to let the launcher install it.": "{mod} — kurulmadı: {file} mods içinde, başlatıcının dışında zaten var. Başlatıcının kurabilmesi için kaldırın.",
   "{mod} — not installed: {error}": "{mod} — kurulmadı: {error}",
   "Performance mods are ready. Restart the game to use them.": "Performans modları hazır. Kullanmak için oyunu yeniden başlatın.",
-  "{done} of {total} performance mods are ready. The lines above say what was not.": "{total} performans modundan {done} tanesi hazır. Yukarıdaki satırlar hangilerinin hazır olmadığını söyler."
+  "{done} of {total} performance mods are ready. The lines above say what was not.": "{total} performans modundan {done} tanesi hazır. Yukarıdaki satırlar hangilerinin hazır olmadığını söyler.",
+  "Checking for updates…": "Güncellemeler denetleniyor…",
+  "All performance mods are up to date.": "Tüm performans modları güncel.",
+  "{done} of {total} performance mods are up to date.": "{total} performans modundan {done} tanesi güncel.",
+  "Use the button above to update and repair them.": "Güncellemek ve onarmak için yukarıdaki düğmeyi kullan.",
+  "Update and repair": "Güncelle ve onar",
+  "{mod} {from} → {to} is available.": "{mod} {from} → {to} kullanılabilir.",
+  "{mod} {version} — not installed yet.": "{mod} {version} — henüz kurulmadı.",
+  "{mod} {version} — the file is missing or damaged; install again to repair it.": "{mod} {version} — dosya eksik veya bozuk; onarmak için yeniden kur.",
+  "{mod} — could not check: {error}": "{mod} — denetlenemedi: {error}"
 }

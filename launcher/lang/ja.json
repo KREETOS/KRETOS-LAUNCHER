@@ -975,5 +975,14 @@
   "{mod} — not installed: {file} is already in mods, outside the launcher. Remove it to let the launcher install it.": "{mod} — インストールされていません: {file} はランチャー外で mods にすでにあります。ランチャーでインストールするには削除してください。",
   "{mod} — not installed: {error}": "{mod} — インストールされていません: {error}",
   "Performance mods are ready. Restart the game to use them.": "パフォーマンスMODの準備ができました。ゲームを再起動して使用してください。",
-  "{done} of {total} performance mods are ready. The lines above say what was not.": "{total} 個中 {done} 個のパフォーマンスMODの準備ができました。上の行に、できなかったものが示されています。"
+  "{done} of {total} performance mods are ready. The lines above say what was not.": "{total} 個中 {done} 個のパフォーマンスMODの準備ができました。上の行に、できなかったものが示されています。",
+  "Checking for updates…": "アップデートを確認中…",
+  "All performance mods are up to date.": "すべてのパフォーマンスMODは最新です。",
+  "{done} of {total} performance mods are up to date.": "{total} 個中 {done} 個のパフォーマンスMODが最新です。",
+  "Use the button above to update and repair them.": "上のボタンで更新と修復を行えます。",
+  "Update and repair": "更新と修復",
+  "{mod} {from} → {to} is available.": "{mod} {from} → {to} が利用可能です。",
+  "{mod} {version} — not installed yet.": "{mod} {version} — まだインストールされていません。",
+  "{mod} {version} — the file is missing or damaged; install again to repair it.": "{mod} {version} — ファイルが見つからないか破損しています。再インストールして修復してください。",
+  "{mod} — could not check: {error}": "{mod} — 確認できませんでした: {error}"
 }

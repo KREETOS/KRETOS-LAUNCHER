@@ -975,5 +975,14 @@
   "{mod} — not installed: {file} is already in mods, outside the launcher. Remove it to let the launcher install it.": "{mod} — 未安装：mods 中已有启动器之外的 {file}。请移除它，以便启动器安装。",
   "{mod} — not installed: {error}": "{mod} — 未安装：{error}",
   "Performance mods are ready. Restart the game to use them.": "性能模组已就绪。重启游戏即可使用。",
-  "{done} of {total} performance mods are ready. The lines above say what was not.": "{total} 个性能模组中有 {done} 个已就绪。上面的行说明了哪些未就绪。"
+  "{done} of {total} performance mods are ready. The lines above say what was not.": "{total} 个性能模组中有 {done} 个已就绪。上面的行说明了哪些未就绪。",
+  "Checking for updates…": "正在检查更新…",
+  "All performance mods are up to date.": "所有性能模组均为最新。",
+  "{done} of {total} performance mods are up to date.": "{total} 个性能模组中有 {done} 个为最新。",
+  "Use the button above to update and repair them.": "使用上方按钮来更新和修复它们。",
+  "Update and repair": "更新并修复",
+  "{mod} {from} → {to} is available.": "{mod} {from} → {to} 可用。",
+  "{mod} {version} — not installed yet.": "{mod} {version} — 尚未安装。",
+  "{mod} {version} — the file is missing or damaged; install again to repair it.": "{mod} {version} — 文件缺失或损坏；请重新安装以修复。",
+  "{mod} — could not check: {error}": "{mod} — 无法检查：{error}"
 }
