@@ -5,7 +5,7 @@
 //! each plate paints the matching piece of the scene's blurred copy ([`scene::Backdrop`]) with its
 //! own corners, its tint mixed in. The pieces are small images (a texel per 4 logical pixels: a
 //! 24 px blur has nothing finer), kept while the pages that drew them may still be on screen.
-use crate::scene::{Backdrop, Model};
+use crate::scene::Backdrop;
 use gpui::{canvas, div, prelude::*, px, Bounds, Corners, Div, Pixels, RenderImage, Window};
 use horizon_theme::glass::Glass;
 use std::cell::RefCell;
@@ -49,9 +49,9 @@ thread_local! {
 }
 
 /// The scene was built again (a new window size): plates take their pieces from this one.
-pub fn set_backdrop(model: &Model) {
+pub fn set_backdrop_ready(backdrop: Backdrop) {
     PIECES.with_borrow_mut(|p| {
-        p.backdrop = Some(Backdrop::new(model, p.look.blur as f64));
+        p.backdrop = Some(backdrop);
         p.generation += 1;
     });
 }

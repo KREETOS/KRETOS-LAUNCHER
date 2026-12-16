@@ -15,10 +15,11 @@
 use crate::art;
 use crate::sky::{motion, Clock, Motion};
 use gpui::{
-    canvas, div, fill, img, point, prelude::*, px, size, Bounds, Context, Corners, Hsla, Pixels,
-    RenderImage, Rgba, Window,
+    canvas, div, fill, img, point, prelude::*, px, size, App, Bounds, Context, Corners, Hsla,
+    Pixels, RenderImage, Rgba, Window,
 };
 use std::f64::consts::PI;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -46,6 +47,9 @@ const WIDE_SUN: (f64, f64, f64) = (0.72, 1.1, 0.1);
 const TICK: Duration = Duration::from_millis(31);
 /// How long the scene keeps moving after the window loses focus.
 const UNFOCUSED: Duration = Duration::from_secs(10);
+/// How long after the last resize the window's scene is baked again. While the edge is being
+/// dragged the old scene is stretched over the new size: baking is too heavy for every frame.
+const SETTLE: Duration = Duration::from_millis(120);
 
 fn clamp(v: f64, lo: f64, hi: f64) -> f64 {
     v.max(lo).min(hi)
@@ -165,6 +169,7 @@ struct Firefly {
 /// logical pixels square) except the stars', which are logical pixels.
 pub struct Model {
     width: f64,
+    height: f64,
     px: f64,
     w: i32,
     h: i32,
@@ -409,6 +414,7 @@ impl Model {
 
         Model {
             width,
+            height,
             px,
             w,
             h,
@@ -764,6 +770,30 @@ fn key(width: f64, height: f64, scale: f32) -> (u32, u32, u32) {
     )
 }
 
+/// One window size's scene, baked off the UI thread: the images and the blurred backdrop the
+/// glass plates read.
+struct Built {
+    key: (u32, u32, u32),
+    baked: Baked,
+    backdrop: Backdrop,
+}
+
+fn build(width: f64, height: f64, scale: f32) -> Built {
+    let baked = Baked::new(width, height, scale);
+    let backdrop = Backdrop::new(
+        &baked.model,
+        horizon_theme::glass::Glass::default_look().blur as f64,
+    );
+    Built {
+        key: baked.key,
+        baked,
+        backdrop,
+    }
+}
+
+/// Tells the launcher the backdrop changed, so its plates are painted again.
+type BackdropChanged = Rc<dyn Fn(&mut App)>;
+
 /// The scene's view: the window's background, drawn again on its own while it moves.
 pub struct Scene {
     baked: Option<Baked>,
@@ -776,10 +806,17 @@ pub struct Scene {
     last: Option<Instant>,
     /// The frame timer in flight, if any.
     waking: bool,
+    /// The viewport the scene should have been baked for, as of the last frame.
+    wanted: Option<(u32, u32, u32)>,
+    /// The size being baked in the background, if any.
+    building: Option<(u32, u32, u32)>,
+    /// A new size waiting for the window to stop changing, and when it may be baked.
+    settle: Option<((u32, u32, u32), Instant)>,
+    changed: Option<BackdropChanged>,
 }
 
 impl Scene {
-    pub fn new() -> Scene {
+    pub fn new(changed: Option<BackdropChanged>) -> Scene {
         Scene {
             baked: None,
             replaced: Vec::new(),
@@ -789,6 +826,10 @@ impl Scene {
             target: (0., 0.),
             last: None,
             waking: false,
+            wanted: None,
+            building: None,
+            settle: None,
+            changed,
         }
     }
 
@@ -839,11 +880,50 @@ impl Render for Scene {
             f64::from(f32::from(viewport.height)),
         );
         let scale = window.scale_factor();
-        if self.baked.as_ref().map(|b| b.key) != Some(key(width, height, scale)) {
-            let baked = Baked::new(width, height, scale);
-            crate::glass::set_backdrop(&baked.model);
-            if let Some(old) = self.baked.replace(baked) {
-                self.replaced.extend(old.images());
+        let want = key(width, height, scale);
+        self.wanted = Some(want);
+        if self.baked.as_ref().map(|b| b.key) != Some(want) {
+            let now = Instant::now();
+            if self.settle.as_ref().map(|(k, _)| *k) != Some(want) {
+                let deadline = if self.baked.is_none() {
+                    now
+                } else {
+                    now + SETTLE
+                };
+                self.settle = Some((want, deadline));
+            }
+            if self.building.is_none() {
+                if let Some((k, at)) = self.settle {
+                    if k == want && now >= at {
+                        self.settle = None;
+                        self.building = Some(want);
+                        let (w, h) = (width, height);
+                        cx.spawn(async move |this, cx| {
+                            let built = cx
+                                .background_executor()
+                                .spawn(async move { build(w, h, scale) })
+                                .await;
+                            let _ = this.update(cx, |scene, cx| {
+                                scene.building = None;
+                                let fresh = scene.wanted == Some(built.key)
+                                    && scene.baked.as_ref().map(|b| b.key) != Some(built.key);
+                                if fresh {
+                                    crate::glass::set_backdrop_ready(built.backdrop);
+                                    if let Some(old) = scene.baked.replace(built.baked) {
+                                        scene.replaced.extend(old.images());
+                                    }
+                                    if let Some(changed) = scene.changed.clone() {
+                                        changed(cx);
+                                    }
+                                }
+                                cx.notify();
+                            });
+                        })
+                        .detach();
+                    } else if k == want {
+                        self.wake(at.saturating_duration_since(now), cx);
+                    }
+                }
             }
         }
 
@@ -870,10 +950,22 @@ impl Render for Scene {
             self.wake(TICK, cx);
         }
 
-        let baked = self.baked.as_ref().expect("baked above");
+        let Some(baked) = self.baked.as_ref() else {
+            return div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full()
+                .overflow_hidden()
+                .bg(gpui::rgb(horizon_theme::glass::PAGE));
+        };
         let m = &baked.model;
+        // While a new size is being baked, the last one is stretched over the window.
+        let sx = (width / m.width.max(1.)) as f32;
+        let sy = (height / m.height.max(1.)) as f32;
         let view = self.view;
         let tx = m.px as f32;
+        let (tx_x, tx_y) = (tx * sx, tx * sy);
         let halo_strength = (0.9 + 0.1 * (time * 0.9).sin()) as f32;
 
         // The sky's moving parts (`renderSky`): stars and the odd meteor, in logical pixels.
@@ -893,22 +985,45 @@ impl Render for Scene {
                 gpui::rgba(c << 8 | (a * 255.).round() as u32).into()
             };
             let r = s.size / 2.;
-            stars.push((rect(x - r, s.y - r, s.size, s.size), r as f32, color(alpha)));
+            stars.push((
+                rect(
+                    (x - r) * sx as f64,
+                    (s.y - r) * sy as f64,
+                    s.size * sx as f64,
+                    s.size * sy as f64,
+                ),
+                r as f32,
+                color(alpha),
+            ));
             if s.sparkle && twinkle > 0.65 {
                 let arm = (twinkle - 0.65) * 10.;
                 stars.push((
-                    rect(x - arm, s.y - 0.3, arm * 2., 0.6),
+                    rect(
+                        (x - arm) * sx as f64,
+                        (s.y - 0.3) * sy as f64,
+                        arm * 2. * sx as f64,
+                        0.6 * sy as f64,
+                    ),
                     0.,
                     color(alpha * 0.45),
                 ));
                 stars.push((
-                    rect(x - 0.3, s.y - arm, 0.6, arm * 2.),
+                    rect(
+                        (x - 0.3) * sx as f64,
+                        (s.y - arm) * sy as f64,
+                        0.6 * sx as f64,
+                        arm * 2. * sy as f64,
+                    ),
                     0.,
                     color(alpha * 0.45),
                 ));
             }
         }
-        stars.extend(meteor(time, m.width, sky_height));
+        stars.extend(
+            meteor(time, m.width, sky_height)
+                .into_iter()
+                .map(|(b, r, c)| (scale_bounds(b, sx, sy), r, c)),
+        );
 
         let runs = m.runs(time, view);
         let flies: Vec<_> = m
@@ -940,7 +1055,10 @@ impl Render for Scene {
                     .left_0()
                     .size_full()
                     .opacity(halo_strength)
-                    .child(layer(baked.halo.0.clone(), Some(baked.halo.1))),
+                    .child(layer(
+                        baked.halo.0.clone(),
+                        Some(scale_bounds(baked.halo.1, sx, sy)),
+                    )),
             )
             .child(
                 canvas(
@@ -952,8 +1070,8 @@ impl Render for Scene {
                         }
                         for (x, y, len, c) in runs {
                             let b = Bounds::new(
-                                bounds.origin + point(px(x as f32 * tx), px(y as f32 * tx)),
-                                size(px(len as f32 * tx), px(tx)),
+                                bounds.origin + point(px(x as f32 * tx_x), px(y as f32 * tx_y)),
+                                size(px(len as f32 * tx_x), px(tx_y)),
                             );
                             window.paint_quad(fill(b, gpui::rgb(c)));
                         }
@@ -971,10 +1089,10 @@ impl Render for Scene {
             root = root.child(
                 img(image.clone())
                     .absolute()
-                    .left(px((ox - MARGIN as f32) * tx))
-                    .top(px((*top as f32 + oy) * tx))
-                    .w(px(*cols as f32 * tx))
-                    .h(px(*rows as f32 * tx)),
+                    .left(px((ox - MARGIN as f32) * tx_x))
+                    .top(px((*top as f32 + oy) * tx_y))
+                    .w(px(*cols as f32 * tx_x))
+                    .h(px(*rows as f32 * tx_y)),
             );
         }
         root.child(
@@ -985,8 +1103,8 @@ impl Render for Scene {
                         let at = |dx: i32, dy: i32, a: f64| {
                             let b = Bounds::new(
                                 bounds.origin
-                                    + point(px((x + dx) as f32 * tx), px((y + dy) as f32 * tx)),
-                                size(px(tx), px(tx)),
+                                    + point(px((x + dx) as f32 * tx_x), px((y + dy) as f32 * tx_y)),
+                                size(px(tx_x), px(tx_y)),
                             );
                             fill(b, alpha(FIREFLY, a))
                         };
@@ -1025,6 +1143,19 @@ fn rect(x: f64, y: f64, w: f64, h: f64) -> Bounds<Pixels> {
     Bounds::new(
         point(px(x as f32), px(y as f32)),
         size(px(w as f32), px(h as f32)),
+    )
+}
+
+fn scale_bounds(b: Bounds<Pixels>, sx: f32, sy: f32) -> Bounds<Pixels> {
+    Bounds::new(
+        point(
+            px(f32::from(b.origin.x) * sx),
+            px(f32::from(b.origin.y) * sy),
+        ),
+        size(
+            px(f32::from(b.size.width) * sx),
+            px(f32::from(b.size.height) * sy),
+        ),
     )
 }
 
@@ -1141,40 +1272,69 @@ impl Backdrop {
     }
 }
 
-/// A Gaussian blur of standard deviation `sigma` texels, its edges held (CSS blurs a backdrop
-/// with its edge pixels repeated).
+/// A blur of standard deviation `sigma` texels, its edges held (CSS blurs a backdrop with its
+/// edge pixels repeated). Three box passes approximate the Gaussian; the scene's backdrop is
+/// blurred on every resize and this stays linear in the window's size.
 fn blur_rgb(src: &[[f64; 3]], w: usize, h: usize, sigma: f64) -> Vec<[f64; 3]> {
-    if sigma <= 0. {
+    if sigma <= 0. || w == 0 || h == 0 {
         return src.to_vec();
     }
-    let radius = (sigma * 3.).ceil() as i64;
-    let kernel: Vec<f64> = (-radius..=radius)
-        .map(|i| (-(i * i) as f64 / (2. * sigma * sigma)).exp())
-        .collect();
-    let sum: f64 = kernel.iter().sum();
-    let pass = |src: &[[f64; 3]], horizontal: bool| -> Vec<[f64; 3]> {
-        let mut out = vec![[0.; 3]; w * h];
-        for y in 0..h {
-            for x in 0..w {
-                let mut acc = [0.; 3];
-                for (k, wgt) in kernel.iter().enumerate() {
-                    let d = k as i64 - radius;
-                    let (sx, sy) = if horizontal {
-                        ((x as i64 + d).clamp(0, w as i64 - 1) as usize, y)
-                    } else {
-                        (x, (y as i64 + d).clamp(0, h as i64 - 1) as usize)
-                    };
-                    let c = src[sy * w + sx];
-                    for i in 0..3 {
-                        acc[i] += c[i] * wgt;
-                    }
-                }
-                out[y * w + x] = acc.map(|v| v / sum);
+    // Kovesi's boxes for a Gaussian: three odd box widths whose summed variance is `sigma²`.
+    let ideal = ((12. * sigma * sigma / 3.) + 1.).sqrt();
+    let mut lower = ideal.floor() as i64;
+    if lower % 2 == 0 {
+        lower -= 1;
+    }
+    let upper = lower + 2;
+    let m_ideal =
+        (12. * sigma * sigma - 3. * lower as f64 * lower as f64 - 12. * lower as f64 - 9.)
+            / (-4. * lower as f64 - 4.);
+    let m = m_ideal.round() as i64;
+    let sizes = [0i64, 1, 2].map(|i| if i < m { lower } else { upper });
+    let mut buf = src.to_vec();
+    for size in sizes {
+        let radius = ((size - 1) / 2).max(0) as usize;
+        box_pass(&mut buf, w, h, radius, true);
+        box_pass(&mut buf, w, h, radius, false);
+    }
+    buf
+}
+
+/// One sliding box average over `buf`, horizontally or vertically.
+fn box_pass(buf: &mut [[f64; 3]], w: usize, h: usize, radius: usize, horizontal: bool) {
+    let (len, lines) = if horizontal { (w, h) } else { (h, w) };
+    if len == 0 {
+        return;
+    }
+    let div = (2 * radius + 1) as f64;
+    let at = |line: usize, i: usize| -> usize {
+        if horizontal {
+            line * w + i
+        } else {
+            i * w + line
+        }
+    };
+    let mut out = vec![[0.; 3]; buf.len()];
+    let idx = |i: i64| i.clamp(0, len as i64 - 1) as usize;
+    for line in 0..lines {
+        let mut acc = [0f64; 3];
+        for k in 0..=2 * radius {
+            let c = buf[at(line, idx(k as i64 - radius as i64))];
+            for i in 0..3 {
+                acc[i] += c[i];
             }
         }
-        out
-    };
-    pass(&pass(src, true), false)
+        for x in 0..len {
+            let o = at(line, x);
+            out[o] = [acc[0] / div, acc[1] / div, acc[2] / div];
+            let leaving = buf[at(line, idx(x as i64 - radius as i64))];
+            let entering = buf[at(line, idx(x as i64 + radius as i64 + 1))];
+            for i in 0..3 {
+                acc[i] += entering[i] - leaving[i];
+            }
+        }
+    }
+    buf.copy_from_slice(&out);
 }
 
 /// CSS `saturate(s)` (Filter Effects' matrix).
@@ -1308,5 +1468,25 @@ mod tests {
         // Every column of the nearest ridge reaches the bottom.
         let (texels, cols, rows, _) = m.ridge_texels(2, 0);
         assert!((0..cols).all(|c| texels[((rows - 1) * cols + c) as usize][3] == 255));
+    }
+
+    #[test]
+    fn the_blur_keeps_flat_colours_and_spreads_a_dot_symmetrically() {
+        let flat = vec![[0.25, 0.5, 0.75]; 12 * 8];
+        assert_eq!(blur_rgb(&flat, 12, 8, 6.), flat);
+        let mut dot = vec![[0.; 3]; 41 * 41];
+        dot[20 * 41 + 20] = [1.; 3];
+        let blurred = blur_rgb(&dot, 41, 41, 4.);
+        let at = |x: usize, y: usize| blurred[y * 41 + x][0];
+        assert!((at(14, 20) - at(26, 20)).abs() < 1e-6);
+        assert!((at(20, 14) - at(20, 26)).abs() < 1e-6);
+        assert!(at(20, 20) > at(18, 20));
+        assert!(at(18, 20) > at(14, 20));
+        assert!(at(14, 20) > at(20 - 10, 20));
+        let total: f64 = blurred.iter().map(|c| c[0]).sum();
+        assert!(
+            (total - 1.).abs() < 1e-3,
+            "blur should preserve total energy: {total}"
+        );
     }
 }

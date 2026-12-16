@@ -104,3 +104,8 @@ syn = "2"
 
 [profile.release]
 strip = true
+# Keep the single-file launcher small: one codegen unit and thin LTO drop duplicated generic
+# code; size-first optimization shrinks the wgpu/gpui stack without a visible cost.
+lto = "thin"
+codegen-units = 1
+opt-level = "s"

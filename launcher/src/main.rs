@@ -706,7 +706,14 @@ impl Launcher {
             offline_name: offline_name(),
             side_servers: horizon_launcher::servers::list(),
             sky: sky::Sky::default(),
-            scene: cx.new(|_| scene::Scene::new()),
+            scene: {
+                let launcher = cx.weak_entity();
+                cx.new(|_| {
+                    scene::Scene::new(Some(std::rc::Rc::new(move |cx: &mut App| {
+                        let _ = launcher.update(cx, |_, cx| cx.notify());
+                    })))
+                })
+            },
             sky_wake: None,
             scale: window.scale_factor(),
         };
@@ -5495,7 +5502,19 @@ fn main() {
                 setup_page::open(mode, cx);
                 return;
             }
-            let bounds = Bounds::centered(None, size(px(1180.), px(760.)), cx);
+            // The default size leaves a margin around the window on the screen's usable area:
+            // a 1366×768 laptop gets a window that fits above the taskbar.
+            let desired = cx
+                .primary_display()
+                .map(|display| {
+                    let visible = display.visible_bounds().size;
+                    size(
+                        px(1160f32.min(f32::from(visible.width) - 24.).max(800.)),
+                        px(720f32.min(f32::from(visible.height) - 24.).max(560.)),
+                    )
+                })
+                .unwrap_or_else(|| size(px(1160.), px(720.)));
+            let bounds = Bounds::centered(None, desired, cx);
             let opening = cx.open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
