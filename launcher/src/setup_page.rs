@@ -43,7 +43,7 @@ pub struct Setup {
 /// Opens the setup window in place of the launcher's.
 pub fn open(mode: Mode, cx: &mut App) {
     let bounds = Bounds::centered(None, size(px(760.), px(520.)), cx);
-    cx.open_window(
+    let opening = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             window_min_size: Some(size(px(760.), px(520.))),
@@ -51,9 +51,11 @@ pub fn open(mode: Mode, cx: &mut App) {
             app_id: Some("horizon-launcher".into()),
             ..Default::default()
         },
-        |window, cx| cx.new(|_| Setup::new(mode, window)),
-    )
-    .expect("window");
+        move |window, cx| cx.new(|_| Setup::new(mode, window)),
+    );
+    // The window opens on the main thread's task queue; the handle arrives later.
+    cx.spawn(async move |_| opening.await.expect("window"))
+        .detach();
     cx.on_window_closed(|cx, _| cx.quit()).detach();
     cx.activate(true);
 }

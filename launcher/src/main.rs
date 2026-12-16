@@ -5496,7 +5496,7 @@ fn main() {
                 return;
             }
             let bounds = Bounds::centered(None, size(px(1180.), px(760.)), cx);
-            cx.open_window(
+            let opening = cx.open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     window_min_size: Some(size(px(960.), px(600.))),
@@ -5515,8 +5515,11 @@ fn main() {
                     ..Default::default()
                 },
                 |window, cx| cx.new(|cx| Launcher::new(window, cx)),
-            )
-            .expect("window");
+            );
+            // GPUI opens the window on the main thread's task queue now, so the handle
+            // arrives after `run`'s setup returns.
+            cx.spawn(async move |_| opening.await.expect("window"))
+                .detach();
             cx.on_window_closed(|cx, _| shut_down(cx)).detach();
             cx.activate(true);
         });
