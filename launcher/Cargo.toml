@@ -6,6 +6,7 @@ license = "MIT"
 description = "Downloads, prepares and starts Horizon builds"
 
 [workspace]
+exclude = ["vendor/gpui-fast-windows"]
 
 [dependencies]
 # GPUI Fast (longbridge/gpui-fast): Zed's GPUI with retained views and cached scroll layers, under
@@ -109,3 +110,7 @@ strip = true
 lto = "thin"
 codegen-units = 1
 opt-level = "s"
+
+# Windows frame scheduler fix: vendored gpui-fast-windows 0.1.23 (Apache-2.0).
+[patch.crates-io]
+gpui-fast-windows = { path = "vendor/gpui-fast-windows" }
