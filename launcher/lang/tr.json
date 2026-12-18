@@ -984,5 +984,7 @@
   "{mod} {from} → {to} is available.": "{mod} {from} → {to} kullanılabilir.",
   "{mod} {version} — not installed yet.": "{mod} {version} — henüz kurulmadı.",
   "{mod} {version} — the file is missing or damaged; install again to repair it.": "{mod} {version} — dosya eksik veya bozuk; onarmak için yeniden kur.",
-  "{mod} — could not check: {error}": "{mod} — denetlenemedi: {error}"
+  "{mod} — could not check: {error}": "{mod} — denetlenemedi: {error}",
+  "Paste a friend's invite code": "Bir arkadaşının davet kodunu yapıştır",
+  "{count} on the official SMP": "Resmi SMP'de {count} kişi"
 }

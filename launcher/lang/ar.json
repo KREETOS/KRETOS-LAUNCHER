@@ -984,5 +984,7 @@
   "{mod} {from} → {to} is available.": "{mod} {from} → {to} متاح.",
   "{mod} {version} — not installed yet.": "{mod} {version} — غير مثبّت بعد.",
   "{mod} {version} — the file is missing or damaged; install again to repair it.": "{mod} {version} — الملف مفقود أو تالف؛ أعد التثبيت لإصلاحه.",
-  "{mod} — could not check: {error}": "{mod} — تعذّر الفحص: {error}"
+  "{mod} — could not check: {error}": "{mod} — تعذّر الفحص: {error}",
+  "Paste a friend's invite code": "الصق رمز دعوة صديقك",
+  "{count} on the official SMP": "{count} على SMP الرسمي"
 }

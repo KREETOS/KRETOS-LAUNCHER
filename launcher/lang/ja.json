@@ -984,5 +984,7 @@
   "{mod} {from} → {to} is available.": "{mod} {from} → {to} が利用可能です。",
   "{mod} {version} — not installed yet.": "{mod} {version} — まだインストールされていません。",
   "{mod} {version} — the file is missing or damaged; install again to repair it.": "{mod} {version} — ファイルが見つからないか破損しています。再インストールして修復してください。",
-  "{mod} — could not check: {error}": "{mod} — 確認できませんでした: {error}"
+  "{mod} — could not check: {error}": "{mod} — 確認できませんでした: {error}",
+  "Paste a friend's invite code": "フレンドの招待コードを貼り付け",
+  "{count} on the official SMP": "公式SMPに{count}人"
 }

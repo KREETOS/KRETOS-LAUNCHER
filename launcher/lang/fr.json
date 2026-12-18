@@ -984,5 +984,7 @@
   "{mod} {from} → {to} is available.": "{mod} {from} → {to} est disponible.",
   "{mod} {version} — not installed yet.": "{mod} {version} — pas encore installé.",
   "{mod} {version} — the file is missing or damaged; install again to repair it.": "{mod} {version} — le fichier manque ou est endommagé ; réinstalle pour le réparer.",
-  "{mod} — could not check: {error}": "{mod} — vérification impossible : {error}"
+  "{mod} — could not check: {error}": "{mod} — vérification impossible : {error}",
+  "Paste a friend's invite code": "Collez le code d'invitation d'un ami",
+  "{count} on the official SMP": "{count} sur le SMP officiel"
 }

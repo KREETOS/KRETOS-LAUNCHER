@@ -984,5 +984,7 @@
   "{mod} {from} → {to} is available.": "{mod} {from} → {to} 可用。",
   "{mod} {version} — not installed yet.": "{mod} {version} — 尚未安装。",
   "{mod} {version} — the file is missing or damaged; install again to repair it.": "{mod} {version} — 文件缺失或损坏；请重新安装以修复。",
-  "{mod} — could not check: {error}": "{mod} — 无法检查：{error}"
+  "{mod} — could not check: {error}": "{mod} — 无法检查：{error}",
+  "Paste a friend's invite code": "粘贴好友的邀请码",
+  "{count} on the official SMP": "官方 SMP 上有 {count} 人"
 }
