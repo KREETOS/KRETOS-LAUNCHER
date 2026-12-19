@@ -11,7 +11,7 @@
 //! Minecraft: Java Edition, as other launchers do. Offline names play behind such an account.
 //! The game binary itself, its harnesses and the servers don't go through the launcher's gate.
 //!
-//! The Azure app (client ID) is Horizon's own and is configuration: `HORIZON_MSA_CLIENT_ID` at
+//! The Azure app (client ID) is KRETOS's own and is configuration: `HORIZON_MSA_CLIENT_ID` at
 //! build time, or at run time to override it. Without one, sign-in says it is not configured.
 pub mod ely;
 pub mod session;
@@ -25,8 +25,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 /// The keychain service name every secret is stored under.
 pub const SERVICE: &str = "dev.playhorizon.launcher";
 const SCOPE: &str = "XboxLive.signin offline_access";
-pub const NOT_CONFIGURED: &str =
-    "Microsoft sign-in is not configured in this build (HORIZON_MSA_CLIENT_ID).";
+pub const NOT_CONFIGURED: &str = "Microsoft sign-in is not configured in this build.";
 /// What every Play says while no account in the launcher owns the game.
 pub const NEEDS_OWNER: &str =
     "Sign in with a Microsoft account that owns Minecraft: Java Edition to play";
@@ -87,7 +86,7 @@ fn request_to(method: &str, url: &str) -> ureq::Request {
     crate::proxy::agent(
         ureq::AgentBuilder::new()
             .timeout(Duration::from_secs(20))
-            .user_agent(&format!("horizon-launcher/{}", crate::backend::VERSION)),
+            .user_agent(&format!("kretos-launcher/{}", crate::backend::VERSION)),
         url,
     )
     .build()
@@ -912,7 +911,7 @@ const LEGACY_SEALED: &[u8] = b"HZSECv1\n";
 fn legacy_file_key() -> chacha20poly1305::Key {
     use sha2::Digest;
     let mut hash = sha2::Sha256::new();
-    hash.update(b"horizon-launcher account-secrets v1");
+    hash.update(b"kretos-launcher account-secrets v1");
     if let Some(id) = ["/etc/machine-id", "/var/lib/dbus/machine-id", "/etc/hostid"]
         .iter()
         .find_map(|path| std::fs::read(path).ok())
@@ -1030,7 +1029,7 @@ impl SecretStore for SystemStore {
             let attributes = vec![("service", SERVICE), ("account", key)];
             keyring
                 .create_item(
-                    "Horizon launcher: Minecraft account",
+                    "KRETOS launcher: Minecraft account",
                     &attributes,
                     secret.as_bytes(),
                     true,
@@ -1230,7 +1229,7 @@ fn set_item(items: &dyn Items, key: &str, secret: &str) -> Result<(), String> {
 /// the player's credential store is full (an undocumented limit of its total size). The Xbox app
 /// and the Minecraft Launcher are known to leave hundreds of items there (#4313, #4366).
 #[cfg(any(target_os = "windows", test))]
-pub const CREDENTIAL_MANAGER_FULL: &str = "Windows Credential Manager is full, so Horizon can't \
+pub const CREDENTIAL_MANAGER_FULL: &str = "Windows Credential Manager is full, so KRETOS can't \
      keep your sign-in (Windows error 8; it isn't your computer's memory). Open Credential Manager \
      from the Start menu, go to Windows Credentials and remove entries you no longer use, then sign \
      in again. The Xbox app and the Minecraft Launcher often leave many XblGrts and Xbl| entries \
@@ -1710,7 +1709,7 @@ impl Accounts {
             .any(|a| !a.is_ely() && secrets_in(store, &a.uuid).is_some_and(|s| s.owns))
     }
 
-    /// Ely authentication permits playing prepared Horizon resources, never Mojang downloads.
+    /// Ely authentication permits playing prepared KRETOS resources, never Mojang downloads.
     pub fn can_play(&self, store: &dyn SecretStore) -> bool {
         self.selected().is_some_and(|a| {
             a.is_ely() && secrets_in(store, &a.uuid).is_some_and(|s| s.ely && !s.sign_in_required)
@@ -2300,7 +2299,7 @@ pub fn session_for_game(
         offline_without_owner,
     )?;
     if let Err(e) = accounts.save() {
-        eprintln!("Horizon: the accounts are not saved: {e}");
+        eprintln!("KRETOS: the accounts are not saved: {e}");
     }
     Ok(session_file(game_home, pass))
 }
@@ -2322,7 +2321,7 @@ pub fn session_for_game_as(
         who,
     );
     if let Err(e) = accounts.save() {
-        eprintln!("Horizon: the accounts are not saved: {e}");
+        eprintln!("KRETOS: the accounts are not saved: {e}");
     }
     Ok(session_file(game_home, pass?))
 }
@@ -2375,7 +2374,7 @@ pub fn java_player() -> Result<crate::java_launch::Player, String> {
         &mut accounts,
     );
     if let Err(e) = accounts.save() {
-        eprintln!("Horizon: the accounts are not saved: {e}");
+        eprintln!("KRETOS: the accounts are not saved: {e}");
     }
     player
 }

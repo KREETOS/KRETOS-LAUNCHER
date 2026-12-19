@@ -75,7 +75,7 @@ impl Build {
         })
     }
 
-    /// The Horizon it was built on, as a player reads it (`horizon_label`).
+    /// The KRETOS it was built on, as a player reads it (`horizon_label`).
     pub fn horizon(&self) -> String {
         horizon_label(&self.base)
     }
@@ -89,7 +89,7 @@ impl Build {
     }
 }
 
-/// A release or Nightly as a player reads it beside "Horizon": `v0.2.93` as it is,
+/// A release or Nightly as a player reads it beside "KRETOS": `v0.2.93` as it is,
 /// `nightly-2026-10-29-4baa571` as `Nightly 2026-10-29`.
 pub fn horizon_label(version: &str) -> String {
     match crate::nightly::date_of(version) {
@@ -269,7 +269,7 @@ mod tests {
         .unwrap();
         installed::Installed {
             entries: vec![installed::Entry {
-                source: SourceId::Horizon,
+                source: SourceId::Kretos,
                 project: "registry".into(),
                 slug: "registry".into(),
                 title: "Registry mod".into(),

@@ -8,6 +8,10 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let mut resource = winresource::WindowsResource::new();
         resource.set_icon(&ico);
+        resource.set("ProductName", "KRETOS LAUNCHER");
+        resource.set("FileDescription", "KRETOS LAUNCHER");
+        resource.set("CompanyName", "KRETOS");
+        resource.set("OriginalFilename", "kretos-launcher.exe");
         if let Err(e) = resource.compile() {
             panic!("embedding {ico}: {e}");
         }

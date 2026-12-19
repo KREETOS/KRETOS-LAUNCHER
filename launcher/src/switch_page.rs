@@ -1,8 +1,8 @@
 //! Who plays: the top bar's quick switch (a menu under the account chip) and Settings' offline
-//! names (`horizon_launcher::account::Accounts::offline`).
+//! names (`kretos_launcher::account::Accounts::offline`).
 use super::servers_page::Field;
 use super::*;
-use horizon_launcher::account::Player;
+use kretos_launcher::account::Player;
 
 impl Launcher {
     /// The chip's two lines: the name that plays, and how.
@@ -207,7 +207,7 @@ impl Launcher {
                     cx.listener(move |this, _: &ClickEvent, _, cx| {
                         let mut accounts = Accounts::load();
                         if accounts
-                            .remove_offline(&forget, &horizon_launcher::skins::dir())
+                            .remove_offline(&forget, &kretos_launcher::skins::dir())
                             .is_ok()
                             && accounts.save().is_ok()
                         {

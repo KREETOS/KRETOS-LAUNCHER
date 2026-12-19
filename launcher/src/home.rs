@@ -171,7 +171,7 @@ impl Launcher {
                     action("download-cancel", Action::Quiet, &t)
                         .child(label(tr("Cancel").to_string()))
                         .on_click(|_, _, _| {
-                            horizon_launcher::mojang::CANCEL.store(true, Ordering::Relaxed)
+                            kretos_launcher::mojang::CANCEL.store(true, Ordering::Relaxed)
                         })
                 }));
         }
@@ -324,7 +324,7 @@ impl Launcher {
         if getting_ready_preview() {
             return Some(Duration::from_secs(70));
         }
-        let Some((done, total)) = horizon_launcher::mojang::progress() else {
+        let Some((done, total)) = kretos_launcher::mojang::progress() else {
             self.download_seen = None;
             return None;
         };
@@ -452,7 +452,7 @@ pub(super) fn getting_ready_preview() -> bool {
 
 /// The download under way, files done of how many.
 fn download_progress() -> Option<(usize, usize)> {
-    horizon_launcher::mojang::progress().or_else(|| getting_ready_preview().then_some((1754, 5160)))
+    kretos_launcher::mojang::progress().or_else(|| getting_ready_preview().then_some((1754, 5160)))
 }
 
 /// The time `total - done` files take at the pace of `done - from` in `spent`: none for the

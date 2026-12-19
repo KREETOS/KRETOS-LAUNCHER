@@ -2,7 +2,7 @@
 //! server-side decorations use the platform's native chrome.
 use crate::theme::Theme;
 use gpui::{Div, TitlebarOptions, Window};
-use horizon_launcher::backend::Appearance;
+use kretos_launcher::backend::Appearance;
 
 /// Whether Windows uses a transparent native title bar for the launcher's custom chrome.
 pub const DRAWN: bool = cfg!(target_os = "windows");
@@ -22,7 +22,7 @@ pub fn draws_brand(window: &Window) -> bool {
 
 pub fn options() -> TitlebarOptions {
     TitlebarOptions {
-        title: Some(horizon_launcher::backend::BRAND.into()),
+        title: Some(kretos_launcher::backend::BRAND.into()),
         appears_transparent: DRAWN,
         ..Default::default()
     }
@@ -54,7 +54,7 @@ pub fn render(theme: &Theme, window: &Window) -> Option<Div> {
         .px(px(12.))
         .on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move())
         .child(brand_logo(18., theme))
-        .child(blocks::pixel(13., FontWeight::MEDIUM).child(horizon_launcher::backend::BRAND));
+        .child(blocks::pixel(13., FontWeight::MEDIUM).child(kretos_launcher::backend::BRAND));
 
     let mut bar = div()
         .flex()
@@ -394,7 +394,7 @@ mod windows {
             .px(px(12.))
             .window_control_area(WindowControlArea::Drag)
             .child(brand_logo(18., theme))
-            .child(blocks::pixel(13., FontWeight::MEDIUM).child(horizon_launcher::backend::BRAND));
+            .child(blocks::pixel(13., FontWeight::MEDIUM).child(kretos_launcher::backend::BRAND));
         Some(
             div()
                 .flex()

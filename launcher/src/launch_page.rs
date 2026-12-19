@@ -1,15 +1,15 @@
 //! Launch… on Home's Instance row: what runs around the selected instance's game
-//! (`horizon_launcher::launch`): a command before it, a wrapper, and environment variables.
+//! (`kretos_launcher::launch`): a command before it, a wrapper, and environment variables.
 use super::servers_page::Field;
 use super::*;
 use gpui::{
     canvas, relative, Bounds, FontWeight, MouseButton, MouseDownEvent, MouseMoveEvent,
     MouseUpEvent, Pixels, Point,
 };
-use horizon_launcher::browser::java_instance::Target;
-use horizon_launcher::launch;
-use horizon_launcher::performance::{self, Preset, BACKUP};
-use horizon_launcher::performance_mods::{self, CheckOutcome, Outcome};
+use kretos_launcher::browser::java_instance::Target;
+use kretos_launcher::launch;
+use kretos_launcher::performance::{self, Preset, BACKUP};
+use kretos_launcher::performance_mods::{self, CheckOutcome, Outcome};
 use std::sync::mpsc::{channel, Receiver, Sender};
 
 pub(super) struct LaunchPanel {

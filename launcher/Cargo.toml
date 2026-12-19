@@ -1,12 +1,16 @@
 [package]
-name = "horizon-launcher"
+name = "kretos-launcher"
 version = "0.2.0"
 edition = "2021"
 license = "MIT"
-description = "Downloads, prepares and starts Horizon builds"
+description = "KRETOS LAUNCHER: prepares Minecraft: Java Edition and starts it"
 
 [workspace]
 exclude = ["vendor/gpui-fast-windows"]
+
+[[bin]]
+name = "kretos-launcher"
+path = "src/main.rs"
 
 [dependencies]
 # GPUI Fast (longbridge/gpui-fast): Zed's GPUI with retained views and cached scroll layers, under
@@ -40,7 +44,7 @@ clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
 horizon-theme = { path = "../crates/horizon-theme" }
 horizon-core = { path = "../crates/horizon-core" }
-# `horizon-launcher mcp`: the Model Context Protocol, shared with horizon-ctl and horizon-server.
+# `kretos-launcher mcp`: the Model Context Protocol, shared with horizon-ctl and horizon-server.
 horizon-mcp = { path = "../crates/horizon-mcp" }
 horizon-prepare = { path = "../crates/horizon-prepare" }
 # Join a friend: invite codes (the game does the joining).

@@ -1,10 +1,10 @@
 //! "Add from GitHub" on the Mods page: a link to a repository, release, tag, branch or commit,
-//! resolved to an exact release file or commit (`horizon_launcher::github_mods`), shown with the
+//! resolved to an exact release file or commit (`kretos_launcher::github_mods`), shown with the
 //! plain warning and a link to the exact source, and installed only after the player says they
 //! trust it. Mods installed that way list where they came from, with "Check for updates".
 use super::line_edit::{self, Key, LineEdit};
 use super::*;
-use horizon_launcher::github_mods::{self, Origin, Packed, Resolved};
+use kretos_launcher::github_mods::{self, Origin, Packed, Resolved};
 use std::path::{Path, PathBuf};
 
 enum Event {
@@ -321,7 +321,7 @@ impl Launcher {
             .p(px(16.))
             .text_size(px(theme::UI.px))
             .text_color(t.ink)
-            .child(caps(tr("Not reviewed by the Horizon registry")).text_color(t.danger))
+            .child(caps(tr("Not reviewed by the KRETOS registry")).text_color(t.danger))
             .child(what)
             .child(
                 tr("Native mods run with full access to this computer. Read the source before you install it."),
@@ -467,13 +467,13 @@ impl Launcher {
             |origin| self.github_actions(origin, busy, cx),
         );
         let home = self.mods.home();
-        let on = horizon_launcher::browser::java::is_enabled(&home, &row.id);
+        let on = kretos_launcher::browser::java::is_enabled(&home, &row.id);
         let id = row.id.clone();
         right = right.child(
             switch(format!("native-switch-{id}"), on, &t).on_click(cx.listener(
                 move |this, _: &ClickEvent, _, cx| {
                     this.mods.message =
-                        horizon_launcher::browser::java::set_enabled(&this.mods.home(), &id, !on)
+                        kretos_launcher::browser::java::set_enabled(&this.mods.home(), &id, !on)
                             .err()
                             .map(Err);
                     this.instance_mods_changed();

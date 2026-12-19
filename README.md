@@ -67,7 +67,7 @@ Local changes on top of Elyhorizon `faf034f`:
 - a **first-run setup wizard** (version → account → ready Java instance), replayable from Settings
 - a **Crash assistant** that turns a crash report into a plain-language reason with a fix button
 - launcher self-update disabled, so local patches are never overwritten
-- `horizon-launcher version list` and `version download <id>` for any Java Edition version
+- `kretos-launcher version list` and `version download <id>` for any Java Edition version
 - the original fork is kept as the `upstream` git remote
 
 See [docs/KRETOS.md](docs/KRETOS.md) for paths, commands and known limits.
@@ -118,7 +118,7 @@ both executables together and adds an uninstall entry to Windows Installed Apps.
 You need Windows x64 and a GPU suitable for Horizon.
 
 For a portable setup, download `Elyhorizon-<version>-windows-x64.zip`, extract
-**the entire folder**, and run `horizon-launcher.exe`. Keep `horizon-launcher.exe`
+**the entire folder**, and run `kretos-launcher.exe`. Keep `kretos-launcher.exe`
 and `horizon-client.exe` together so the launcher can use the client with Ely.by
 support. Imported builds and builds with native mods use their own executable.
 
@@ -140,7 +140,7 @@ Debian 12+, current Arch and compatible Fedora releases. Graphics drivers must
 come from your distribution. If FUSE is unavailable, add `--appimage-extract-and-run`.
 
 A `linux-x86_64.tar.gz` is also available. Extract the entire folder and run
-`./horizon-launcher`, keeping `horizon-client` beside it. This archive relies on
+`./kretos-launcher`, keeping `horizon-client` beside it. This archive relies on
 system libraries; the AppImage is the recommended portable download.
 
 ### macOS: Apple Silicon and Intel
@@ -205,10 +205,10 @@ described in the [client documentation](docs/native-client.md) and
 git clone https://github.com/kkerneldev/Elyhorizon.git
 cd Elyhorizon
 cargo build --release --locked -p horizon-client --bin horizon-client
-cargo build --manifest-path launcher/Cargo.toml --release --locked --bin horizon-launcher
+cargo build --manifest-path launcher/Cargo.toml --release --locked --bin kretos-launcher
 ```
 
-Place the built `horizon-launcher.exe` and `horizon-client.exe` in the same folder
+Place the built `kretos-launcher.exe` and `horizon-client.exe` in the same folder
 to use Ely.by support. Prepared game files are stored separately in the ignored
 `.local/` directory; never add them to the repository.
 

@@ -1,4 +1,4 @@
-use horizon_launcher::process;
+use kretos_launcher::process;
 use std::{
     fs,
     path::{Path, PathBuf},

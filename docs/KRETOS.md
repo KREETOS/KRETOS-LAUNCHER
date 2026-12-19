@@ -24,7 +24,7 @@ GitHub: https://github.com/KREETOS/KRETOS-LAUNCHER
 | **Data packs** tab on the full Mods page (Modrinth + world picker) | `launcher/src/mods_page.rs` |
 | Registry index accepts a native mod published as `.hmod` (upstream registry bug) | `crates/horizon-mods/src/index.rs` |
 | Java-only UI: Rust tab and Horizon instances hidden; Horizon **Versions** and **Patch notes** pages, version picker, update banners/buttons and launcher self-update UI removed; no Rust versions installed | `launcher/src/glass_home.rs`, `launcher/src/frame.rs`, `launcher/src/instances_page.rs`, `launcher/src/main.rs` |
-| KRETOS branding: blue accent, blue night scene, K logo in the UI and the Windows icon | `launcher/src/main.rs`, `launcher/src/scene.rs`, `crates/horizon-theme/src/{night,glass}.rs`, `launcher/build.rs` |
+| KRETOS branding: blue accent, blue night scene, K logo in the UI and the Windows icon, **Horizon official server removed**, all visible Horizon names replaced by KRETOS, launcher exe/data/install folders named KRETOS (`kretos-launcher.exe`, `%APPDATA%\KRETOS LAUNCHER`, `%APPDATA%\KRETOS`, `%LOCALAPPDATA%\Programs\KRETOS LAUNCHER`), old folders migrated on first start | `launcher/src/main.rs`, `launcher/src/scene.rs`, `launcher/src/multiplayer_page.rs`, `launcher/src/backend.rs`, `launcher/src/installer.rs`, `crates/horizon-theme/src/{night,glass}.rs`, `launcher/build.rs` |
 | World backups before Play (last 5), Back up now / Open backups / Restore latest | `launcher/src/worlds.rs`, `launcher/src/main.rs`, `launcher/src/backend.rs` |
 | Update badge on Java Home with one-click Update all | `launcher/src/main.rs`, `launcher/src/mods_page.rs` |
 | First-run setup wizard (version → account → instance), replayable from Settings | `launcher/src/wizard.rs`, `launcher/src/main.rs` |
@@ -34,14 +34,15 @@ GitHub: https://github.com/KREETOS/KRETOS-LAUNCHER
 
 ## Paths (Windows)
 
-- Launcher: `C:\Users\Admin\Desktop\KRETOS LAUNCHER\launcher\target\release\horizon-launcher.exe`
-- Launcher data: `C:\Users\Admin\AppData\Roaming\horizon-launcher`
-- Minecraft files: `%APPDATA%\horizon-launcher\minecraft\`
+- Launcher: `C:\Users\Admin\Desktop\KRETOS LAUNCHER\launcher\target\release\kretos-launcher.exe`
+- Launcher data: `C:\Users\Admin\AppData\Roaming\KRETOS LAUNCHER` (old `horizon-launcher` moved here on first start)
+- Minecraft files: `%APPDATA%\KRETOS LAUNCHER\minecraft\`
+- Instances and saves: `%APPDATA%\KRETOS\` (old `horizon` moved here on first start)
 
 ## Rebuild
 
 ```powershell
-cargo build --manifest-path launcher/Cargo.toml --release --locked --bin horizon-launcher
+cargo build --manifest-path launcher/Cargo.toml --release --locked --bin kretos-launcher
 ```
 
 Toolchain: Rust 1.100, Python 3.14, Temurin JDK 25, Visual Studio C++ tools.
@@ -51,8 +52,8 @@ Toolchain: Rust 1.100, Python 3.14, Temurin JDK 25, Visual Studio C++ tools.
 - **Java Edition (any version):** `+` next to Instances → **Vanilla** (or **Modded**
   for Fabric/Quilt) → pick a version → **Play**. The launcher downloads the
   client, libraries, assets and Java runtime from Mojang, with SHA-1 checks.
-- From the terminal: `horizon-launcher version list` and
-  `horizon-launcher version download 1.20.4`. Downloads require a fresh
+- From the terminal: `kretos-launcher version list` and
+  `kretos-launcher version download 1.20.4`. Downloads require a fresh
   Microsoft or Ely.by sign-in; offline names work with files already on disk.
 - **Rust Edition (Horizon):** disabled in this fork. The Rust tab, built-in
   Horizon instances and Rust version installs are hidden, so only Java Edition

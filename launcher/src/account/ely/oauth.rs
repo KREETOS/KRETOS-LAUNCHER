@@ -9,7 +9,7 @@ use std::time::Instant;
 use url::Url;
 
 const SCOPE: &str = "account_info offline_access minecraft_server_session";
-pub const NOT_CONFIGURED: &str = "This build has no Ely.by Desktop application ID. Install a release configured with HORIZON_ELY_CLIENT_ID.";
+pub const NOT_CONFIGURED: &str = "This build has no Ely.by Desktop application ID.";
 const DEFAULT_REDIRECT: &str = "http://127.0.0.1:38467/oauth/ely";
 const APPLICATION_KEY: &str = "ely-oauth-application";
 
@@ -217,12 +217,12 @@ impl BrowserFlow {
             Ok(_) => reply(
                 &mut browser,
                 200,
-                "Login successful! Returning to Elyhorizon...",
+                "Login successful! Returning to KRETOS LAUNCHER...",
             ),
             Err(_) => reply(
                 &mut browser,
                 502,
-                "Sign-in could not be completed. Return to Elyhorizon for details.",
+                "Sign-in could not be completed. Return to KRETOS LAUNCHER for details.",
             ),
         }
         result
@@ -274,7 +274,7 @@ impl BrowserFlow {
                         Callback::Ignore => reply(
                             &mut stream,
                             400,
-                            "Invalid Ely.by callback. Return to Elyhorizon and try again.",
+                            "Invalid Ely.by callback. Return to KRETOS LAUNCHER and try again.",
                         ),
                     }
                 }

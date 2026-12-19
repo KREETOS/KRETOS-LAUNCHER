@@ -7,7 +7,7 @@
 //! build starts or ends.
 use super::*;
 use gpui::{ClipboardItem, ScrollHandle, SharedString};
-use horizon_launcher::native_mods;
+use kretos_launcher::native_mods;
 
 /// How much of the log the panel shows: its last lines. Copy log still copies all of it.
 const SHOWN: usize = LOG_LINES;
@@ -133,7 +133,7 @@ impl Launcher {
         self.native_log.stale = true;
     }
 
-    /// Records a failure from before the build itself started (no Horizon to build on, no mods
+    /// Records a failure from before the build itself started (no KRETOS to build on, no mods
     /// to build), where the build's own output would have gone.
     pub(super) fn native_log_preflight(&mut self, error: &str) {
         if self.native_log.reset.is_none() {

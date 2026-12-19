@@ -5,11 +5,11 @@ use super::*;
 use crate::new_instance::VersionList;
 use crate::plate::alpha;
 use crate::shell::{c, Action};
-use horizon_launcher::account::{self, Player};
-use horizon_launcher::instances;
-use horizon_launcher::java::{self, Need as JavaNeed};
-use horizon_launcher::loaders::Kind as LoaderKind;
-use horizon_launcher::minecraft_versions::{self, Kind as VersionKind};
+use kretos_launcher::account::{self, Player};
+use kretos_launcher::instances;
+use kretos_launcher::java::{self, Need as JavaNeed};
+use kretos_launcher::loaders::Kind as LoaderKind;
+use kretos_launcher::minecraft_versions::{self, Kind as VersionKind};
 use serde_json::Value;
 use theme::night;
 

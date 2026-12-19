@@ -1,11 +1,11 @@
 //! What an instance's icon shows (plan R8): its own picture (one the player chose, or its
 //! modpack's icon) first; else the block or colour chosen in its dialog; else its mark: the loader
-//! it plays with, the grass block for plain Minecraft, Horizon's own for Horizon. The letter tile
+//! it plays with, the grass block for plain Minecraft, KRETOS's own for KRETOS. The letter tile
 //! is the last resort. Each is decoded once per size and kept in `Instances::icons`.
 use super::*;
 use gpui::RenderImage;
-use horizon_launcher::browser::images;
-use horizon_launcher::instances::{self, Instance, Kind as InstanceKind};
+use kretos_launcher::browser::images;
+use kretos_launcher::instances::{self, Instance, Kind as InstanceKind};
 use std::sync::Arc;
 
 /// Quilt's mini icon (CC0) and NeoForge's (CC BY 4.0), from their own art repositories: see

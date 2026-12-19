@@ -1,4 +1,4 @@
-//! The pixel night sky behind the glass look: the website's `HorizonScene` layout
+//! The pixel night sky behind the glass look: the website's `KRETOSScene` layout
 //! (horizon-site `components/horizon-scene.tsx`, as the launcher mockup draws it with
 //! `wideSun={{ x: 0.72, scale: 1.1, rise: 0.1 }}`), recoloured in KRETOS blues. Its seeds, its
 //! random draws in the same order and its sums stay the website's, so the same window size gives

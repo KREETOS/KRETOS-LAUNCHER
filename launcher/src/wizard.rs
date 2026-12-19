@@ -2,7 +2,7 @@
 //! the Java instance. It reuses the same version list, Java check and installer as Home.
 use super::*;
 use crate::new_instance::VersionList;
-use horizon_launcher::minecraft_versions::Kind as VersionKind;
+use kretos_launcher::minecraft_versions::Kind as VersionKind;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Step {

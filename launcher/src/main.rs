@@ -74,13 +74,13 @@ use gpui::{
     KeyBinding, KeyDownEvent, Menu, MenuItem, MouseDownEvent, PathPromptOptions, Pixels, Point,
     SharedString, Stateful, Subscription, Window, WindowBounds, WindowOptions,
 };
-use horizon_launcher::account::{self, Accounts, SignIn, SignInState};
-use horizon_launcher::backend::{self, Job, Msg, Running, Settings};
-use horizon_launcher::i18n::{self, tr, trf};
-use horizon_launcher::instances;
-use horizon_launcher::native_mods;
-use horizon_launcher::native_status;
-use horizon_launcher::telemetry;
+use kretos_launcher::account::{self, Accounts, SignIn, SignInState};
+use kretos_launcher::backend::{self, Job, Msg, Running, Settings};
+use kretos_launcher::i18n::{self, tr, trf};
+use kretos_launcher::instances;
+use kretos_launcher::native_mods;
+use kretos_launcher::native_status;
+use kretos_launcher::telemetry;
 use scrollbar::Scrollbar;
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -157,7 +157,7 @@ fn crash_fix(summary: &str, report: &str) -> CrashFix {
     let has = |s: &str| text.contains(s);
     if has("cache leases") || has("unregistered cache") {
         CrashFix {
-            reason: tr("This Rust client belongs to a different Horizon build than this launcher. Use a Java Edition instance instead.").to_string(),
+            reason: tr("This Rust client belongs to a different KRETOS build than this launcher. Use a Java Edition instance instead.").to_string(),
             action: FixAction::None,
             label: String::new(),
         }
@@ -197,7 +197,7 @@ fn crash_fix(summary: &str, report: &str) -> CrashFix {
         }
     } else {
         CrashFix {
-            reason: tr("Horizon stopped with an error. The report below has the exact cause.")
+            reason: tr("KRETOS stopped with an error. The report below has the exact cause.")
                 .to_string(),
             action: FixAction::None,
             label: String::new(),
@@ -244,14 +244,14 @@ struct Launcher {
     native_confirm: Option<Result<Vec<native_mods::Bundle>, String>>,
     /// The instance (id) the build under way, or the last one's error, is for.
     native_for: Option<String>,
-    /// The newer Horizon the open warning's build moves to (Update), else None: a build stays
-    /// on the Horizon the instance plays.
+    /// The newer KRETOS the open warning's build moves to (Update), else None: a build stays
+    /// on the KRETOS the instance plays.
     native_update: Option<String>,
     /// What each installed native build was made from, by version. A build's version names its
     /// contents, so an entry never goes stale.
     native_builds:
         std::cell::RefCell<std::collections::HashMap<String, Option<native_status::Build>>>,
-    /// The mods of a build made for other Horizon versions (`native_mods::MISMATCH`): the build
+    /// The mods of a build made for other KRETOS versions (`native_mods::MISMATCH`): the build
     /// waits for "Build anyway".
     native_mismatch: Option<String>,
     /// The top bar's Build log panel (`native_log_page.rs`).
@@ -339,7 +339,7 @@ struct Launcher {
     /// The instance the running game plays and when it started: its play time grows on exit.
     client_run: Option<(String, Instant)>,
     /// The running game's instance variables, for its post-exit command.
-    client_vars: horizon_launcher::launch::Vars,
+    client_vars: kretos_launcher::launch::Vars,
     /// Settings' Game arguments field: the line, whether it has focus, and its focus handle.
     args_input: line_edit::LineEdit,
     args_focused: bool,
@@ -353,7 +353,7 @@ struct Launcher {
     collection: collection::Collection,
     /// Settings' "Connect an AI agent" (`agents_page`).
     agents: agents_page::AgentsUi,
-    /// How many play Horizon now, while the server answers ("N playing now" on the Play page).
+    /// How many play KRETOS now, while the server answers ("N playing now" on the Play page).
     playing: Option<u64>,
     /// How many play on the official server now, while it answers ("M on the official SMP").
     official_players: Option<u64>,
@@ -384,13 +384,13 @@ struct Launcher {
     /// Modrinth projects' icon URLs (`instance_mods.rs`).
     project_icons: instance_mods::ProjectIcons,
     play_pressed: Option<Instant>,
-    /// `horizon-launcher benchmark` started this window to measure it.
+    /// `kretos-launcher benchmark` started this window to measure it.
     bench: Option<perf::Bench>,
     /// The Modpacks page: the imported packs (read when the page first opens), the one shown,
     /// the report's filter, and the pipeline step running now with its log.
-    packs: Vec<horizon_launcher::modpacks::Imported>,
-    /// Modpacks installed from Horizon's registry, each its own profile.
-    registry_packs: Vec<horizon_launcher::browser::horizon::pack::Installed>,
+    packs: Vec<kretos_launcher::modpacks::Imported>,
+    /// Modpacks installed from KRETOS's registry, each its own profile.
+    registry_packs: Vec<kretos_launcher::browser::horizon::pack::Installed>,
     packs_loaded: Option<Instant>,
     pack_open: Option<String>,
     pack_filter: Option<horizon_port_pack::report::Status>,
@@ -425,7 +425,7 @@ struct Launcher {
     /// The name the game made up for an offline player (`horizon-player.txt`), for the top bar.
     offline_name: Option<String>,
     /// The player's servers, for the sidebar until the Servers page has read them.
-    side_servers: Vec<horizon_launcher::servers::Entry>,
+    side_servers: Vec<kretos_launcher::servers::Entry>,
     /// The pixel art made for this window (`art.rs`), and pictures downloaded by URL.
     sky: sky::Sky,
     /// The pixel sunset of the new design (dark appearance): its own view, so a frame of it
@@ -491,7 +491,7 @@ impl Launcher {
                 || std::env::var_os("HORIZON_LAUNCHER_DESKTOP_ENTRY").is_some())
         {
             std::thread::spawn(|| {
-                let _ = horizon_launcher::desktop::repair(backend::exe_path());
+                let _ = kretos_launcher::desktop::repair(backend::exe_path());
             });
         }
         let installed = backend::installed();
@@ -637,7 +637,7 @@ impl Launcher {
             aside: while_playing::Aside::new(window.window_handle()),
             shortcuts: Default::default(),
             offline_name: offline_name(),
-            side_servers: horizon_launcher::servers::list(),
+            side_servers: kretos_launcher::servers::list(),
             sky: sky::Sky::default(),
             scene: {
                 let launcher = cx.weak_entity();
@@ -651,7 +651,7 @@ impl Launcher {
             scale: window.scale_factor(),
         };
         this.reload_instances();
-        // Java-only build: if the remembered instance is one of the hidden Horizon ones,
+        // Java-only build: if the remembered instance is one of the hidden KRETOS ones,
         // fall back to a Java instance so Home opens on something playable.
         if this.selected_instance().is_some_and(|i| i.java.is_none()) {
             if let Some(java) = instances::list().into_iter().find(|i| i.java.is_some()) {
@@ -802,9 +802,9 @@ impl Launcher {
     }
 
     /// Builds the selected instance's native mods, once the player accepted the warning. The
-    /// build stays on the Horizon the instance plays (`native_mods::base_for`), unless the
-    /// warning was Update's: then it moves to that newer Horizon.
-    /// `anyway`: the player agreed to build mods made for other Horizon versions together.
+    /// build stays on the KRETOS the instance plays (`native_mods::base_for`), unless the
+    /// warning was Update's: then it moves to that newer KRETOS.
+    /// `anyway`: the player agreed to build mods made for other KRETOS versions together.
     fn build_native(&mut self, anyway: bool) {
         if self.native_step.is_some() {
             return;
@@ -823,7 +823,7 @@ impl Launcher {
             None => native_mods::base_for(plays.as_deref(), &self.installed, false),
         };
         let Some(base) = base else {
-            let error = tr("Install Horizon first.").to_string();
+            let error = tr("Install KRETOS first.").to_string();
             self.native_log_preflight(&error);
             self.native_error = Some(error);
             return;
@@ -1006,7 +1006,7 @@ impl Launcher {
                                     .find(|i| i.work == work)
                                     .map(|i| i.id);
                                 let applied =
-                                    horizon_launcher::modpacks::apply_profile(&mut cmd, &work);
+                                    kretos_launcher::modpacks::apply_profile(&mut cmd, &work);
                                 (applied, id)
                             }
                             None => {
@@ -1038,8 +1038,8 @@ impl Launcher {
                             .unwrap_or_default();
                         cmd.envs(self.client_vars.iter().map(|(k, v)| (k, v)));
                         let launch = instance.map(|i| i.launch).unwrap_or_default();
-                        horizon_launcher::launch::limit_memory(&mut cmd, &launch);
-                        let cmd = horizon_launcher::launch::wrap(cmd, &launch);
+                        kretos_launcher::launch::limit_memory(&mut cmd, &launch);
+                        let cmd = kretos_launcher::launch::wrap(cmd, &launch);
                         self.client_home = cmd.get_current_dir().map(|d| d.to_path_buf());
                         match backend::spawn(Job::Client, cmd, self.tx.clone()) {
                             Ok(r) => {
@@ -1137,7 +1137,7 @@ impl Launcher {
                                 }
                                 if let Some(i) = instances::list().into_iter().find(|i| i.id == id)
                                 {
-                                    horizon_launcher::launch::run_after_exit(
+                                    kretos_launcher::launch::run_after_exit(
                                         &i.launch, &i.home, &vars,
                                     );
                                 }
@@ -1151,7 +1151,7 @@ impl Launcher {
                                 .and_then(|since| backend::crash_report_since(&home, since));
                             if error.is_some() && report.is_none() && self.switched_to_dx12() {
                                 self.client_error = Some(
-                                    "Horizon's Vulkan renderer crashed while starting on this \
+                                    "KRETOS's Vulkan renderer crashed while starting on this \
                                      graphics card, so the game now uses DirectX 12. Press Play \
                                      to start it again. Video Settings > Graphics API switches \
                                      back."
@@ -1241,7 +1241,7 @@ impl Launcher {
         for home in homes {
             match backend::switch_to_dx12(&home) {
                 Ok(changed) => switched |= changed,
-                Err(e) => eprintln!("Horizon launcher: could not switch to DirectX 12: {e}"),
+                Err(e) => eprintln!("KRETOS launcher: could not switch to DirectX 12: {e}"),
             }
         }
         switched
@@ -1268,7 +1268,7 @@ impl Launcher {
         let Some(tag) = self.selected().cloned() else {
             return;
         };
-        horizon_launcher::mojang::CANCEL.store(false, Ordering::Relaxed);
+        kretos_launcher::mojang::CANCEL.store(false, Ordering::Relaxed);
         let minecraft = self
             .settings
             .minecraft_dir
@@ -1320,8 +1320,8 @@ impl Launcher {
             .filter(|i| i.java.is_some())
             .cloned();
         if let Some(instance) = java {
-            // Mojang's game: no Horizon version or preparation, only no game already running.
-            // It joins a server; a friend's code and opening a world are Horizon's.
+            // Mojang's game: no KRETOS version or preparation, only no game already running.
+            // It joins a server; a friend's code and opening a world are KRETOS's.
             self.joining = None;
             let server = self
                 .quick_play
@@ -1356,8 +1356,8 @@ impl Launcher {
             Some(std::time::SystemTime::now() - std::time::Duration::from_secs(2));
         self.starting_client = Some(instance.id.clone());
         if self.settings.world_backup {
-            for world in horizon_launcher::worlds::list(&instance.home) {
-                match horizon_launcher::worlds::backup(&instance.home, &world) {
+            for world in kretos_launcher::worlds::list(&instance.home) {
+                match kretos_launcher::worlds::backup(&instance.home, &world) {
                     Ok(path) => self.prepare_log.push_back(format!(
                         "Backed up {} → {}",
                         world.name,
@@ -1366,7 +1366,7 @@ impl Launcher {
                     Err(e) => self.prepare_log.push_back(e),
                 }
             }
-            horizon_launcher::worlds::prune_backups(&instance.home, 5);
+            kretos_launcher::worlds::prune_backups(&instance.home, 5);
         }
         let tx = self.tx.clone();
         std::thread::spawn(move || {
@@ -1376,7 +1376,7 @@ impl Launcher {
             let cmd = backend::java_game(&instance, server.as_deref(), &log).map(|mut cmd| {
                 let vars = instance.vars(cmd.get_program());
                 cmd.envs(vars.iter().map(|(k, v)| (k, v)));
-                (horizon_launcher::launch::wrap(cmd, &instance.launch), vars)
+                (kretos_launcher::launch::wrap(cmd, &instance.launch), vars)
             });
             let _ = tx.send(Msg::JavaGame(instance.id, instance.home, cmd));
         });
@@ -1390,7 +1390,7 @@ impl Launcher {
     }
 
     /// Whether the selected instance's version can start now, from a shortcut (a server's Join,
-    /// a world's Play, a friend's code): Horizon's only, never a Java instance.
+    /// a world's Play, a friend's code): KRETOS's only, never a Java instance.
     pub(crate) fn can_start_selected(&self) -> bool {
         self.selected_instance().is_none_or(|i| i.java.is_none())
             && self.selected().is_some_and(|tag| self.can_start(tag))
@@ -1807,9 +1807,9 @@ fn button(
 }
 
 /// Copies to the clipboard, or into `HORIZON_LAUNCHER_CLIPBOARD` when a test run sets it
-/// (`horizon_launcher::desktop_seams`).
+/// (`kretos_launcher::desktop_seams`).
 fn copy_to_clipboard(cx: &mut App, item: gpui::ClipboardItem) {
-    if let Some(file) = horizon_launcher::desktop_seams::clipboard_file() {
+    if let Some(file) = kretos_launcher::desktop_seams::clipboard_file() {
         let bytes = match item.entries().first() {
             Some(gpui::ClipboardEntry::Image(image)) => image.bytes.clone(),
             _ => item.text().unwrap_or_default().into_bytes(),
@@ -2500,7 +2500,7 @@ impl Launcher {
 
     fn play_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
-        // A Java instance plays Mojang's game: no Horizon version, nothing of Horizon's to prepare.
+        // A Java instance plays Mojang's game: no KRETOS version, nothing of KRETOS's to prepare.
         let java = self.selected_instance().and_then(|i| i.java.clone());
         let Some(tag) = self
             .selected()
@@ -2536,7 +2536,7 @@ impl Launcher {
         let left = self.download_left();
         let steps = self.preparing.then(|| self.steps(&version, left));
 
-        // Not prepared: an owner can have Horizon download Minecraft from Mojang; without an
+        // Not prepared: an owner can have KRETOS download Minecraft from Mojang; without an
         // owner there is nothing to play, so signing in comes first.
         let first = (!prepared && !self.preparing)
             .then_some(self.owner_shown())
@@ -2550,7 +2550,7 @@ impl Launcher {
                 &[("version", &version)],
             ),
             Some(true) => trf(
-                "Not prepared. Horizon can download Minecraft {version} from Mojang for your account, or use your own install.",
+                "Not prepared. KRETOS can download Minecraft {version} from Mojang for your account, or use your own install.",
                 &[("version", &version)],
             ),
             Some(false) => trf(
@@ -2626,7 +2626,7 @@ impl Launcher {
             || {
                 div()
                     .child(if owner {
-                        tr("None needed: Horizon downloads Minecraft from Mojang for your account.")
+                        tr("None needed: KRETOS downloads Minecraft from Mojang for your account.")
                     } else {
                         tr("Not found. Choose the folder where your launcher keeps Minecraft.")
                     })
@@ -2691,8 +2691,8 @@ impl Launcher {
             let backup_now = button("backup-now", "Back up now", Kind::Secondary, &t).on_click(
                 cx.listener(move |this, _: &ClickEvent, _, cx| {
                     if let Some(i) = &now_instance {
-                        for world in horizon_launcher::worlds::list(&i.home) {
-                            match horizon_launcher::worlds::backup(&i.home, &world) {
+                        for world in kretos_launcher::worlds::list(&i.home) {
+                            match kretos_launcher::worlds::backup(&i.home, &world) {
                                 Ok(path) => this.prepare_log.push_back(format!(
                                     "Backed up {} → {}",
                                     world.name,
@@ -2701,7 +2701,7 @@ impl Launcher {
                                 Err(e) => this.prepare_log.push_back(e),
                             }
                         }
-                        horizon_launcher::worlds::prune_backups(&i.home, 5);
+                        kretos_launcher::worlds::prune_backups(&i.home, 5);
                     }
                     cx.notify();
                 }),
@@ -2721,9 +2721,9 @@ impl Launcher {
             let restore = button("restore-backup", "Restore latest", Kind::Ghost, &t).on_click(
                 cx.listener(move |this, _: &ClickEvent, _, cx| {
                     if let Some(home) = &restore_home {
-                        match horizon_launcher::worlds::newest_backup(home)
+                        match kretos_launcher::worlds::newest_backup(home)
                             .ok_or_else(|| "No backup yet.".to_string())
-                            .and_then(|zip| horizon_launcher::worlds::restore(home, &zip))
+                            .and_then(|zip| kretos_launcher::worlds::restore(home, &zip))
                         {
                             Ok(folder) => this
                                 .prepare_log
@@ -2846,7 +2846,7 @@ impl Launcher {
                 .children(steps)
         } else {
             let hero = match &java {
-                // Its own game: the Minecraft version and the loader, never Horizon's.
+                // Its own game: the Minecraft version and the loader, never KRETOS's.
                 Some(j) => {
                     let game = match &j.loader {
                         Some(l) => format!("{version} · {} {}", l.kind.name(), l.version),
@@ -2916,7 +2916,7 @@ impl Launcher {
                                 // after pressing it, not below the fold (#666).
                                 .children(steps),
                         )
-                        // Notes and friends are Horizon's.
+                        // Notes and friends are KRETOS's.
                         .children(java.is_none().then(|| self.home_card(&tag, cx))),
                 )
         };
@@ -2950,7 +2950,7 @@ impl Launcher {
         page
     }
 
-    /// "Horizon crashed": the report and the logs, and where to report it.
+    /// "KRETOS crashed": the report and the logs, and where to report it.
     fn crash_notice(&self, crash: Crash, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
         let mut actions = div().flex().flex_wrap().gap(px(8.)).mt(px(8.));
@@ -3102,16 +3102,16 @@ impl Launcher {
                 cx.notify();
             },
         ));
-        // Linux: the launcher's entry in the applications menu (`horizon_launcher::desktop`).
+        // Linux: the launcher's entry in the applications menu (`kretos_launcher::desktop`).
         let menu_entry = switch("desktop-entry", self.settings.desktop_entry(), &t).on_click(
             cx.listener(|this, _: &ClickEvent, _, cx| {
                 let on = !this.settings.desktop_entry();
                 this.settings.desktop_entry = Some(on);
                 this.save_settings();
                 let _ = if on {
-                    horizon_launcher::desktop::install(backend::exe_path()).map(|_| ())
+                    kretos_launcher::desktop::install(backend::exe_path()).map(|_| ())
                 } else {
-                    horizon_launcher::desktop::remove()
+                    kretos_launcher::desktop::remove()
                 };
                 cx.notify();
             }),
@@ -3234,7 +3234,7 @@ impl Launcher {
                             n + 11,
                             tr("Applications menu"),
                             Some(plain(if self.settings.desktop_entry() {
-                                "Horizon and its icon are in your desktop's menu."
+                                "KRETOS and its icon are in your desktop's menu."
                             } else {
                                 "Not in your desktop's menu."
                             })),
@@ -3277,7 +3277,7 @@ impl Launcher {
             .child(tr("The build compiles the game: 20 to 30 minutes and a few GB of disk the first time (it downloads Rust), a few minutes after that.").to_string())
             .children(self.native_update.as_ref().map(|newer| {
                 div().text_color(t.warn).child(trf(
-                    "This moves the instance to Horizon {version}. It compiles the game from scratch, so it takes longer than a normal rebuild: up to 30 minutes.",
+                    "This moves the instance to KRETOS {version}. It compiles the game from scratch, so it takes longer than a normal rebuild: up to 30 minutes.",
                     &[("version", &native_status::horizon_label(newer))],
                 ))
             }));
@@ -3307,7 +3307,7 @@ impl Launcher {
         ))
     }
 
-    /// Mods made for other Horizon versions: which, and the version the build uses. They often
+    /// Mods made for other KRETOS versions: which, and the version the build uses. They often
     /// still work, so the player may build anyway.
     fn native_mismatch_panel(&self, list: &str, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
@@ -3318,7 +3318,7 @@ impl Launcher {
             .mt(px(8.))
             .p(px(12.))
             .bg(t.well)
-            .child(div().text_color(t.danger).child(tr("These mods were made for different Horizon versions").to_string()))
+            .child(div().text_color(t.danger).child(tr("These mods were made for different KRETOS versions").to_string()))
             .child(list.to_owned())
             .child(tr("They often still work together. If the build fails, install versions made for the same Nightly.").to_string())
             .child(
@@ -3450,7 +3450,7 @@ impl Launcher {
         // A half-typed address is no reason to complain; one left behind is.
         let detail = match (
             focused,
-            horizon_launcher::proxy::refuse(self.proxy_input.text()),
+            kretos_launcher::proxy::refuse(self.proxy_input.text()),
         ) {
             (false, Some(why)) => div().text_color(t.danger).child(why).into_any_element(),
             _ => div()
@@ -3476,7 +3476,7 @@ impl Launcher {
         let value = self.proxy_input.text().trim().to_owned();
         self.settings.proxy = (!value.is_empty()).then_some(value);
         self.save_settings();
-        horizon_launcher::proxy::announce(self.settings.proxy.clone());
+        kretos_launcher::proxy::announce(self.settings.proxy.clone());
     }
 
     /// Settings' Microsoft accounts: who is signed in and plays, the sign-in with its code. The
@@ -3651,7 +3651,7 @@ impl Launcher {
             }
             Some(SignInState::Done(Err(e))) => div().text_color(t.danger).child(e.clone()),
             None if self.accounts.accounts.is_empty() => div().child(tr(
-                "Horizon needs a Microsoft account that owns Minecraft: Java Edition, like other launchers. It also plays online servers with your name and skin.",
+                "KRETOS needs a Microsoft account that owns Minecraft: Java Edition, like other launchers. It also plays online servers with your name and skin.",
             )),
             None => div().child(tr("Add another account.")),
         };
@@ -3776,7 +3776,7 @@ impl Launcher {
     /// Join a friend: a code field and Join, which starts the game straight
     /// into the friend's world (errors show in the game).
     /// Plays the selected instance straight into a world (`--world`) or a server (`--server`):
-    /// flags every Horizon release takes.
+    /// flags every KRETOS release takes.
     pub(crate) fn quick_play(&mut self, flag: &'static str, value: String) {
         self.quick_play = Some((flag, value));
         self.play();
@@ -4120,7 +4120,7 @@ impl Launcher {
         (reveal, held.as_secs_f32())
     }
 
-    /// `horizon-launcher benchmark`: scroll the page a little on every frame, back to the top at
+    /// `kretos-launcher benchmark`: scroll the page a little on every frame, back to the top at
     /// the bottom, so the frame times measure scrolling.
     fn bench_scroll(&mut self, window: &mut Window) {
         let handle = &self.content_scroll.handle;
@@ -4156,7 +4156,7 @@ impl Launcher {
     }
 }
 
-actions!(horizon_launcher, [Quit, CloseWindow]);
+actions!(kretos_launcher, [Quit, CloseWindow]);
 
 /// What closing the last window does: stop the servers this launcher started, send the telemetry,
 /// exit. A game that is running keeps running. Cmd+Q goes through here too.
@@ -4184,8 +4184,8 @@ fn key_bindings() -> Vec<KeyBinding> {
 fn menus() -> Vec<Menu> {
     vec![
         Menu {
-            name: "Horizon Launcher".into(),
-            items: vec![MenuItem::action("Quit Horizon Launcher", Quit)],
+            name: "KRETOS LAUNCHER".into(),
+            items: vec![MenuItem::action("Quit KRETOS LAUNCHER", Quit)],
             disabled: false,
         },
         Menu {
@@ -4197,6 +4197,7 @@ fn menus() -> Vec<Menu> {
 }
 
 fn main() {
+    kretos_launcher::backend::migrate_legacy_homes();
     if let Err(error) = console::attach_for_cli() {
         eprintln!("Could not restore the launcher's terminal streams: {error}");
         std::process::exit(1);
@@ -4204,7 +4205,7 @@ fn main() {
     // Windows setup: `setup --quiet` / `uninstall --quiet` run here without a window, and never
     // reach the CLI parser below (so neither the MCP tools nor the completions list them).
     #[cfg(windows)]
-    if let Some(code) = horizon_launcher::installer::run_quiet() {
+    if let Some(code) = kretos_launcher::installer::run_quiet() {
         std::process::exit(code);
     }
     perf::process_started();
@@ -4214,7 +4215,7 @@ fn main() {
     backend::cleanup_launcher_updates();
     // What the launcher downloads goes through the player's proxy, if they set one: the parts
     // that build their own agents (`horizon-port-pack`) are told before anything starts.
-    horizon_launcher::proxy::announce(horizon_launcher::backend::Settings::load().proxy);
+    kretos_launcher::proxy::announce(kretos_launcher::backend::Settings::load().proxy);
     if let Some(code) = cli::run() {
         std::process::exit(code);
     }
@@ -4248,9 +4249,9 @@ fn main() {
                 })
             });
             cx.set_menus(menus());
-            // The setup exe (and `horizon-launcher.exe uninstall`) opens its own window instead.
+            // The setup exe (and `kretos-launcher.exe uninstall`) opens its own window instead.
             #[cfg(windows)]
-            if let Some(mode) = horizon_launcher::installer::window_mode() {
+            if let Some(mode) = kretos_launcher::installer::window_mode() {
                 setup_page::open(mode, cx);
                 return;
             }
@@ -4274,7 +4275,7 @@ fn main() {
                     titlebar: Some(titlebar::options()),
                     #[cfg(target_os = "linux")]
                     window_decorations: Some(gpui::WindowDecorations::Client),
-                    app_id: Some("horizon-launcher".into()),
+                    app_id: Some("kretos-launcher".into()),
                     // GPUI draws a window without focus at most every 33 ms to save energy. A
                     // benchmark's window often starts without it (KDE keeps focus from windows
                     // a background process opens), and it measures drawing, not that limit.
@@ -4377,7 +4378,7 @@ mod tests {
     fn a_completed_sign_in_is_handled_once_across_ui_polls() {
         use super::{sign_in_change, SignInState};
         let mut shown = None;
-        let completed = SignInState::Done(Ok(horizon_launcher::account::Account {
+        let completed = SignInState::Done(Ok(kretos_launcher::account::Account {
             uuid: "ely:11111111111111111111111111111111".into(),
             name: "TestAccount".into(),
             skin: None,
@@ -4406,10 +4407,10 @@ mod tests {
     #[test]
     fn the_app_menu_has_quit() {
         let menus = super::menus();
-        assert_eq!(menus[0].name, "Horizon Launcher");
+        assert_eq!(menus[0].name, "KRETOS LAUNCHER");
         assert!(matches!(
             &menus[0].items[0],
-            gpui::MenuItem::Action { name, .. } if name == "Quit Horizon Launcher"
+            gpui::MenuItem::Action { name, .. } if name == "Quit KRETOS LAUNCHER"
         ));
     }
 

@@ -20,7 +20,7 @@ pub(super) enum HomeMenu {
 }
 
 impl Launcher {
-    /// The head: what Home shows above its tabs. `tag`: the Horizon version it plays (empty for a
+    /// The head: what Home shows above its tabs. `tag`: the KRETOS version it plays (empty for a
     /// Java instance); `prepared`: whether that version's files are ready.
     pub(super) fn glass_home_head(
         &mut self,
@@ -216,7 +216,7 @@ impl Launcher {
         let busy = match (self.preparing, &self.starting_client) {
             (true, _) => Some((
                 tr("Preparing"),
-                horizon_launcher::mojang::progress().map(|(d, n)| d as f32 / n.max(1) as f32),
+                kretos_launcher::mojang::progress().map(|(d, n)| d as f32 / n.max(1) as f32),
             )),
             (_, Some(_)) => Some((tr("Starting"), None)),
             _ => None,
@@ -421,7 +421,7 @@ impl Launcher {
     }
 
     /// The folder button and its ⋯ (`FolderGroup`), which shows under the pointer or while its
-    /// menu is open: the instance's folder, its screenshots, and (Horizon) the Minecraft folder.
+    /// menu is open: the instance's folder, its screenshots, and (KRETOS) the Minecraft folder.
     fn folder_group(&self, horizon: bool, cx: &mut Context<Self>) -> Option<Div> {
         let t = self.theme;
         let instance = self.selected_instance()?;
@@ -628,5 +628,5 @@ enum PlayItem {
 
 /// The command that plays instance `id` without the window, as its desktop shortcut runs it.
 fn launch_command(id: &str) -> String {
-    format!("horizon-launcher play --instance {id}")
+    format!("kretos-launcher play --instance {id}")
 }

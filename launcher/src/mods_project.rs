@@ -1,4 +1,4 @@
-//! The Mods page's project page, search filters and project icons (`horizon_launcher::browser`:
+//! The Mods page's project page, search filters and project icons (`kretos_launcher::browser`:
 //! `details` for the data, `images` for the icons and gallery). Drawn only with the launcher's
 //! shared components, so a restyle of those restyles this.
 //!
@@ -12,7 +12,7 @@
 use super::mods_page::{Checking, Event};
 use super::*;
 use gpui::img;
-use horizon_launcher::browser::{
+use kretos_launcher::browser::{
     self,
     details::{Details, Environment, Filters, Sort, Tags},
     images, java, Kind as PackKind, Project, SourceId, Support, Version,
@@ -292,7 +292,7 @@ impl Launcher {
     /// The orders the current source can sort by, "Best match" first.
     fn mods_sorts(&self) -> Vec<(Option<Sort>, &'static str)> {
         let own =
-            self.mods.source == SourceId::Horizon && self.mods.java_for(self.mods.kind).is_none();
+            self.mods.source == SourceId::Kretos && self.mods.java_for(self.mods.kind).is_none();
         let all: &[Sort] = if own {
             &browser::horizon::SORTS
         } else {
@@ -660,7 +660,7 @@ impl Launcher {
             .child(div().flex().child(back))
             .child(head);
         // Registry projects are rated on the site, signed in with GitHub (one rating per account).
-        if p.source == SourceId::Horizon {
+        if p.source == SourceId::Kretos {
             let url = browser::horizon::rate_url(&p.id);
             page = page.child(
                 div()

@@ -234,7 +234,7 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!(
-            "horizon-launcher-performance-{name}-{}",
+            "kretos-launcher-performance-{name}-{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&root);

@@ -1,10 +1,10 @@
-//! The selected instance's server list on Home (`horizon_launcher::server_list`, the game's own
+//! The selected instance's server list on Home (`kretos_launcher::server_list`, the game's own
 //! `servers.dat`): each server with the picture the game last saw, Join (the game starts straight
 //! into it), Remove after a confirmation, and a line to add one. The official server is put on top
 //! once, as the game does, at the address links.json gives (`server_list::add_official`).
 use super::*;
 use gpui::{Image, ImageFormat};
-use horizon_launcher::server_list::{self, Server};
+use kretos_launcher::server_list::{self, Server};
 use servers_page::Field;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -38,14 +38,44 @@ impl Launcher {
         if self.multiplayer.fresh {
             return;
         }
-        // A list that can't be read is the game's to report: the page shows it empty.
-        let _ = server_list::add_official(
-            &home,
-            &self.links.official_server,
-            &self.links.official_server_previous,
-        );
+        // The launcher no longer offers an official server. Older builds put an entry named
+        // "Horizon Official" (or the renamed constant) into servers.dat pointing at the
+        // addresses links.json lists; take that entry back out, leaving any server the player
+        // added under their own name alone.
+        let norm_ip = |s: &str| {
+            let s = s.trim().to_ascii_lowercase();
+            s.strip_suffix(":25565").map(str::to_owned).unwrap_or(s)
+        };
+        let official_addresses: Vec<String> = std::iter::once(self.links.official_server.as_str())
+            .chain(
+                self.links
+                    .official_server_previous
+                    .iter()
+                    .map(String::as_str),
+            )
+            .filter(|a| !a.trim().is_empty())
+            .map(norm_ip)
+            .collect();
+        let mut list = server_list::List::load(&home);
+        let mut official_rows: Vec<usize> = list
+            .servers()
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| {
+                (s.name == server_list::OFFICIAL_NAME || s.name == "Horizon Official")
+                    && official_addresses.contains(&norm_ip(&s.ip))
+            })
+            .map(|(i, _)| i)
+            .collect();
+        if !official_rows.is_empty() {
+            official_rows.sort_unstable();
+            for i in official_rows.into_iter().rev() {
+                let _ = list.remove(i);
+            }
+            let _ = list.save(&home);
+        }
         // A few servers and their 64×64 pictures: small enough to read while drawing.
-        self.multiplayer.list = server_list::List::load(&home)
+        self.multiplayer.list = list
             .servers()
             .into_iter()
             .map(|s| {

@@ -1,12 +1,12 @@
 //! The launcher's languages: English (the strings in the code), French, Russian, German and
-//! Spanish, the languages Horizon's own game menus have, Simplified Chinese, Ukrainian,
+//! Spanish, the languages KRETOS's own game menus have, Simplified Chinese, Ukrainian,
 //! Polish, Brazilian Portuguese, Japanese, Turkish and Arabic. A table per language
 //! (`launcher/lang/<code>.json`) maps each English string to its translation; a string the
 //! table lacks shows in English. Arabic reads right to left, but the window's layout (sidebar,
 //! alignment) stays left to right: only the text itself is right to left.
 //!
 //! The language follows the system's unless the player picks one in Settings
-//! (`Settings::language`). Translations are Horizon's own, written for this launcher.
+//! (`Settings::language`). Translations are KRETOS's own, written for this launcher.
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU8, Ordering};
