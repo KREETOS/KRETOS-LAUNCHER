@@ -3,6 +3,10 @@
 //! small to read. The pictures are in the binary, never fetched; a click opens Sculk's page in the
 //! browser. A "Partner" label above each says it is an ad. After `SEEN_BEFORE_HIDE` seconds on screen
 //! a "Hide" appears on either, and hiding one hides both for good.
+//!
+//! This build ships without the sidebar card (the banner on the Servers page stays). The card's code
+//! is kept here for a later build, so the module's unused items are allowed to sit quiet.
+#![allow(dead_code)]
 use crate::theme::Theme;
 use gpui::{
     div, img, prelude::*, px, rgb, ClickEvent, Div, FontWeight, HighlightStyle, Image, ImageFormat,
@@ -76,9 +80,6 @@ pub fn banner(id: &'static str, width: f32, t: &Theme) -> Stateful<Div> {
     crate::keyboard(el, &t)
 }
 
-/// Sculk's characters (Steve, Alex and the wolf) cropped from its banner at 2x the card's width.
-/// Above `ART_TOP` (in the card's 228 logical pixels) the picture is transparent but for their heads
-/// and the pickaxe, which stand out of the card; its foot and right edge fade into `CARD`.
 const ART_WIDTH: f32 = 456.;
 const ART_HEIGHT: f32 = 364.;
 const ART_TOP: f32 = 11.;
