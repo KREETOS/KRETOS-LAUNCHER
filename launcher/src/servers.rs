@@ -190,7 +190,7 @@ pub fn game_files_ready() -> bool {
 pub fn can_host(tag: &str) -> Result<(), String> {
     if !backend::version_dir(tag).join(PROGRAM).is_file() {
         return Err(format!(
-            "Horizon {tag} has no server program. Install a newer version on the Versions page."
+            "Horizon {tag} has no server program. Install a newer version with `horizon-launcher install`."
         ));
     }
     if !backend::is_prepared(tag) {
@@ -637,9 +637,8 @@ pub fn create(spec: &NewServer, tag: Option<&str>, log: &dyn Fn(String)) -> Resu
         });
     }
     if program().is_none() || !game_files_ready() {
-        let tag = tag.ok_or_else(|| {
-            Problem::plain("Install a Horizon version first (Versions page), then prepare it.")
-        })?;
+        let tag =
+            tag.ok_or_else(|| Problem::plain("Install a Horizon version first, then prepare it."))?;
         log(format!("Setting up the server programs from Horizon {tag}"));
         set_up(tag).map_err(|e| {
             if e.contains("prepared") {

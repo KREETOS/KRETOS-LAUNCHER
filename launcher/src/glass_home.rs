@@ -1,6 +1,6 @@
 //! Home's head in the glass look (the mockup's `HomeView`, `launcher-views.tsx`): the instance's
-//! edition, its icon and name, how long it was played, then Play with its menu, the version, the
-//! instance's mods and its folders, and joining a friend on the right. Dark appearance only.
+//! edition, its icon and name, how long it was played, then Play with its menu, the instance's
+//! mods and its folders, and joining a friend on the right. Dark appearance only.
 use super::*;
 use crate::glass_ui::{self as ui, white};
 use gpui::deferred;
@@ -53,7 +53,6 @@ impl Launcher {
                         .items_center()
                         .gap(px(10.))
                         .child(self.play_group(tag, prepared || java.is_some(), cx))
-                        .children(java.is_none().then(|| self.glass_picker(cx)))
                         .child(ui::big_icon("home-mods", "puzzle", &self.theme).on_click(
                             cx.listener(|this, _: &ClickEvent, _, cx| {
                                 this.home_tab = home_tabs::HomeTab::Mods;
@@ -208,32 +207,18 @@ impl Launcher {
             .children(official)
     }
 
-    /// Play and its ⋯ menu (`PlayGroup`): Stop while the game runs, Update when the launcher's
-    /// version has a newer one, the progress while preparing, updating or starting.
+    /// Play and its ⋯ menu (`PlayGroup`): Stop while the game runs, the progress while preparing
+    /// or starting.
     fn play_group(&mut self, tag: &str, ready: bool, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
         let accent = ui::color(self.look.accent);
         let running = self.client.is_some();
-        let follows = self
-            .selected_instance()
-            .is_some_and(|i| i.version.is_none());
-        let update = self
-            .updates
-            .horizon
-            .as_ref()
-            .filter(|_| follows && !tag.is_empty())
-            .map(|r| r.tag.clone());
-        let installing = update
-            .as_ref()
-            .and_then(|u| self.installing.as_ref().filter(|(t, _)| t == u))
-            .map(|(_, p)| *p);
-        let busy = match (installing, self.preparing, &self.starting_client) {
-            (Some(p), _, _) => Some((tr("Updating"), Some(p))),
-            (_, true, _) => Some((
+        let busy = match (self.preparing, &self.starting_client) {
+            (true, _) => Some((
                 tr("Preparing"),
                 horizon_launcher::mojang::progress().map(|(d, n)| d as f32 / n.max(1) as f32),
             )),
-            (_, _, Some(_)) => Some((tr("Starting"), None)),
+            (_, Some(_)) => Some((tr("Starting"), None)),
             _ => None,
         };
         let open = self.home_menu == HomeMenu::Play;
@@ -321,33 +306,21 @@ impl Launcher {
                     })),
             ),
             None => {
-                let (label, icon) = match &update {
-                    Some(_) => (tr("Update"), "download-04"),
-                    None => (tr("Play"), "play"),
-                };
                 let press = play_press(ready, self.owner, false);
-                let main = body(label.into(), icon).id("play").cursor_pointer();
-                let main = match (&update, press) {
-                    (Some(_), _) => main.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.install_update();
+                let main = body(tr("Play").into(), "play").id("play").cursor_pointer();
+                let main = match press {
+                    PlayPress::Play => main.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.play();
                         cx.notify();
                     })),
-                    (None, PlayPress::Play) => {
+                    PlayPress::PrepareThenPlay => {
                         main.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.picker_open = false;
-                            this.play();
-                            cx.notify();
-                        }))
-                    }
-                    (None, PlayPress::PrepareThenPlay) => {
-                        main.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.picker_open = false;
                             this.play_when_prepared = this.selected().cloned();
                             this.prepare(backend::MinecraftFrom::Install);
                             cx.notify();
                         }))
                     }
-                    (None, PlayPress::Nothing) => main.opacity(0.5).cursor_default(),
+                    PlayPress::Nothing => main.opacity(0.5).cursor_default(),
                 };
                 base.bg(accent)
                     .text_color(ui::color(self.look.on_accent))
@@ -377,21 +350,6 @@ impl Launcher {
                     ),
                     locked,
                     PlayItem::Prepare,
-                ));
-            }
-            if update.is_some() {
-                items.push((
-                    "play-skip",
-                    tr("Play without updating").into(),
-                    trf(
-                        "Stay on {version}",
-                        &[(
-                            "version",
-                            &horizon_launcher::nightly::label(tag).unwrap_or(tag.to_string()),
-                        )],
-                    ),
-                    locked || !ready,
-                    PlayItem::Play,
                 ));
             }
             let id = self
@@ -437,7 +395,6 @@ impl Launcher {
                         this.home_menu = HomeMenu::None;
                         match what {
                             PlayItem::Prepare => this.prepare(backend::MinecraftFrom::Install),
-                            PlayItem::Play => this.play(),
                             PlayItem::Shortcut => {
                                 if let Some((id, name)) = id.clone() {
                                     this.toggle_shortcut(id, name);
@@ -456,119 +413,6 @@ impl Launcher {
                     }))
                 });
             }
-            wrap = wrap.child(
-                deferred(div().absolute().top(px(TALL + 8.)).left_0().child(menu)).with_priority(1),
-            );
-        }
-        wrap
-    }
-
-    /// The version (`VersionPicker`): "Version" over the one played, a chevron that turns while
-    /// its list is open; the list ticks the one played and ends with Manage versions.
-    fn glass_picker(&self, cx: &mut Context<Self>) -> Div {
-        let t = self.theme;
-        let soft = self.look.accent_soft;
-        let label = self.selected().map_or_else(
-            || tr("No version").into(),
-            |tag| {
-                horizon_launcher::nightly::label(tag)
-                    .or_else(|| build_import::label(tag))
-                    .unwrap_or_else(|| tag.clone())
-            },
-        );
-        let open = self.picker_open;
-        let chevron = ui::icon("arrow-down-01", 18., white(ink::NOTE)).when(open, |s| {
-            s.with_transformation(gpui::Transformation::rotate(gpui::radians(
-                std::f32::consts::PI,
-            )))
-        });
-        let button = keyboard(
-            div()
-                .id("picker")
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(24.))
-                .h(px(TALL))
-                .min_w(px(220.))
-                .px(px(16.))
-                .rounded(px(radius::LARGE))
-                .bg(white(fill::BUTTON))
-                .hover(|s| s.bg(white(fill::ACTIVE)))
-                .cursor_pointer()
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .child(
-                            ui::text(12., FontWeight::NORMAL, ink::QUIET)
-                                .line_height(px(18.))
-                                .child(tr("Version")),
-                        )
-                        .child(
-                            ui::text(15., FontWeight::MEDIUM, ink::FULL)
-                                .line_height(px(22.))
-                                .child(label),
-                        ),
-                )
-                .child(chevron)
-                .on_click(cx.listener(|this, event: &ClickEvent, _, cx| {
-                    if !this.closed_by_this_press(event) {
-                        this.picker_open = !this.picker_open;
-                    }
-                    cx.notify();
-                })),
-            &t,
-        );
-        let mut wrap = div().relative().child(button);
-        if open {
-            let follows = self.launcher_version().cloned();
-            let mut menu = ui::popover(300.)
-                .id("picker-menu")
-                .occlude()
-                .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
-                    this.picker_open = false;
-                    this.menu_closed_at = Some(event.position);
-                    cx.notify();
-                }));
-            for tag in &self.installed {
-                let chosen = self.selected() == Some(tag);
-                let latest = follows.as_ref() == Some(tag);
-                let name = horizon_launcher::nightly::label(tag)
-                    .or_else(|| build_import::label(tag))
-                    .unwrap_or_else(|| tag.clone());
-                let note = if latest {
-                    tr("Newest · follows updates").to_string()
-                } else {
-                    tag.clone()
-                };
-                let pick = tag.clone();
-                menu = menu.child(
-                    ui::menu_item(format!("pick-{tag}"), name.into(), note, false, &t)
-                        .when(chosen, |d| {
-                            d.child(ui::icon("tick-02", 17., ui::color(soft)).relative())
-                        })
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.pin_version((!latest).then(|| pick.clone()));
-                            this.picker_open = false;
-                            cx.notify();
-                        })),
-                );
-            }
-            menu = menu.child(
-                ui::menu_item(
-                    "manage",
-                    tr("Manage versions").into(),
-                    tr("Install, remove and pick versions").into(),
-                    false,
-                    &t,
-                )
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.go(Page::Versions);
-                    this.picker_open = false;
-                    cx.notify();
-                })),
-            );
             wrap = wrap.child(
                 deferred(div().absolute().top(px(TALL + 8.)).left_0().child(menu)).with_priority(1),
             );
@@ -778,7 +622,6 @@ impl Launcher {
 #[derive(Clone, Copy)]
 enum PlayItem {
     Prepare,
-    Play,
     Shortcut,
     Command,
 }

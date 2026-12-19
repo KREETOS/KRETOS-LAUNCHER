@@ -1,5 +1,5 @@
 //! The glass look's frame (the mockup's `launcher-app.tsx`): the sidebar plate with the
-//! instances, the launcher's update, Sculk's card, Discord and the links; the top bar with the
+//! instances, Sculk's card, Discord and the links; the top bar with the
 //! pages in a glass tab strip, the player, Microsoft sign-in and Settings; and the menus they open.
 //! Dark appearance only for now (`docs/design-system.md`, "Glass").
 use super::*;
@@ -120,11 +120,6 @@ impl Launcher {
                         trf("{version} is not installed", &[("version", own)]),
                     ),
                     (None, None, None) => (Tone::Off, tr("No version installed").into()),
-                    // Following the launcher's version, which has a newer one waiting.
-                    (None, Some(_), None) if self.updates.horizon.is_some() => (
-                        Tone::Accent(self.look.accent_soft),
-                        tr("Update available").into(),
-                    ),
                     (None, Some(_), _) if !prepared => (Tone::Warn, tr("Needs preparing").into()),
                     (None, Some(tag), _) if self.native_build_of(tag).is_some() => {
                         let build = self.native_build_of(tag).unwrap_or_default();
@@ -265,7 +260,6 @@ impl Launcher {
     /// The glass sidebar: a plate 248 wide, 14 from the window's edges.
     pub(super) fn glass_sidebar(&mut self, window: &Window, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
-        let soft = self.look.accent_soft;
         self.load_packs();
         let add = ui::icon_button(
             "add-instance",
@@ -359,51 +353,6 @@ impl Launcher {
             .px(px(10.))
             .pt(px(16.))
             .pb(px(12.));
-        // The launcher's own update (the mockup's card), while one downloads or waits.
-        let card = |title: String, right: Option<String>| {
-            div()
-                .flex()
-                .flex_col()
-                .rounded(px(radius::ROW))
-                .bg(white(fill::FIELD))
-                .p(px(14.))
-                .child(
-                    div()
-                        .flex()
-                        .items_baseline()
-                        .justify_between()
-                        .child(ui::text(14., FontWeight::SEMIBOLD, ink::FULL).child(title))
-                        .children(
-                            right.map(|r| ui::text(13., FontWeight::NORMAL, ink::NOTE).child(r)),
-                        ),
-                )
-        };
-        match &self.self_update {
-            SelfUpdate::Downloading(version, f) => {
-                foot = foot.child(
-                    card(
-                        trf("Launcher {version}", &[("version", version)]),
-                        Some(format!("{:.0}%", f * 100.)),
-                    )
-                    .child(div().mt(px(10.)).child(ui::bar(*f, soft))),
-                );
-            }
-            SelfUpdate::Ready(version) => {
-                foot = foot.child(
-                    card(trf("Launcher {version}", &[("version", version)]), None).child(
-                        ui::solid("restart", tr("Restart to update"), 32., 13., &t)
-                            .mt(px(12.))
-                            .w_full()
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.self_update = SelfUpdate::Failed(backend::restart());
-                                cx.notify();
-                            })),
-                    ),
-                );
-            }
-            _ => {}
-        }
-
         // Sculk's card (not in the mockup, kept: a sponsor), where the old sidebar had it: above
         // the links on every page but Servers, which shows the wide banner. Tall where the
         // sidebar has the height for it besides its rows, compact otherwise.

@@ -58,7 +58,9 @@ Local changes on top of Elyhorizon `faf034f`:
 - a unified **Get mods & packs** panel on Java Home (Mods / Resource packs / Data packs), auto-filtered to the instance's version and loader, with one-click checksum-verified install and dependencies
 - a **Data packs** tab on the full Mods page too (Modrinth + world picker)
 - the mod registry index accepts a native mod published with a `.hmod` name (upstream registry bug)
-- **Java-only UI**: the Rust Edition tab and the built-in Horizon instances are hidden, with no Rust versions installed (source code kept intact)
+- **Java-only UI**: the Rust Edition tab, built-in Horizon instances, Horizon
+  **Versions**/**Patch notes** pages, version picker and update controls are
+  removed, with no Rust versions installed (source code kept intact)
 - **KRETOS branding**: blue accent, a blue night scene and the KRETOS **K** as the window/taskbar icon
 - **world backups** before each Play (last 5 kept) with **Back up now**, **Open backups** and **Restore latest**
 - an **update badge** on Java Home with one-click **Update all** for mods/packs

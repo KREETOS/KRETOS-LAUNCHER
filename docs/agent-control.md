@@ -84,9 +84,9 @@ passes on without checking it).
 
 | Capability | Window | CLI before | MCP before | CLI after | MCP after | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Releases and installed versions | Play, version picker | yes | yes | yes | yes | `versions [--installed]` |
-| Install, remove a version | Play | yes | yes | yes | yes | `remove` needs `confirm` in MCP |
-| Pick the version that plays | Play | no | no | yes | yes | `settings selected-version TAG` |
+| Releases and installed versions | — (CLI/MCP) | yes | yes | yes | yes | `versions [--installed]` |
+| Install, remove a version | — (CLI/MCP) | yes | yes | yes | yes | `remove` needs `confirm` in MCP |
+| Pick the version that plays | — (CLI/MCP) | no | no | yes | yes | `settings selected-version TAG` |
 | Prepare resources | Play | yes | yes | yes | yes | |
 | Start the game | Play | yes | yes | yes | yes | `play --world --creative --join --arg --account`; MCP `play` adds `offscreen` |
 | Join a friend by invite code | Play | yes | no | yes | yes | `play --join CODE` |
@@ -96,8 +96,8 @@ passes on without checking it).
 | Game folder, server folder, install new versions, opening animation | Settings | no | no | yes | yes | `settings [KEY VALUE]` |
 | Extra game arguments | Settings | yes | no | yes | yes | `game-args` |
 | Applications menu entry (Linux) | Settings | yes | no | yes | yes | `desktop-entry` |
-| Updates: check and install | Settings | yes | part | yes | yes | MCP could only check |
-| Patch notes, links | Patch notes, footer | yes | yes | yes | yes | |
+| Updates: check and install | — (CLI/MCP) | yes | part | yes | yes | MCP could only check |
+| Patch notes, links | — (CLI/MCP) | yes | yes | yes | yes | |
 | Game log, crash reports | Settings | yes | yes | yes | yes | `logs [--crash]` |
 | Data collection: status, allow, deny, show, delete, send, bug, benchmark upload | Settings > Data | yes | part | yes | yes | sending was missing in MCP; `data_delete` needs `confirm` |
 | Mod browser: search, check, install, update, remove, list (mods, resource packs, modpacks) | Mods | yes | no | yes | yes | `mods ...`; `mods_remove` needs `confirm` |

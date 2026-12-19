@@ -1,5 +1,5 @@
-//! Horizon launcher: installs Horizon builds, prepares them from the player's own Minecraft,
-//! and starts the client or a dedicated server.
+//! KRETOS LAUNCHER: prepares Minecraft: Java Edition from the player's own install and starts
+//! the client or a dedicated server.
 
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
@@ -75,8 +75,7 @@ use gpui::{
     SharedString, Stateful, Subscription, Window, WindowBounds, WindowOptions,
 };
 use horizon_launcher::account::{self, Accounts, SignIn, SignInState};
-use horizon_launcher::backend::{self, Job, Msg, Release, Running, Settings, Updates};
-use horizon_launcher::build_import;
+use horizon_launcher::backend::{self, Job, Msg, Running, Settings};
 use horizon_launcher::i18n::{self, tr, trf};
 use horizon_launcher::instances;
 use horizon_launcher::native_mods;
@@ -94,16 +93,14 @@ use theme::Theme;
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
     Play,
-    Versions,
     /// Mods, resource packs and modpacks (imported ones and the browser's).
     Mods,
     Servers,
-    Notes,
     Settings,
 }
 
 impl Page {
-    /// `HORIZON_LAUNCHER_PAGE=mods` (or `modpacks`, `resourcepacks`, `shaders`, `servers`, `versions`, `notes`,
+    /// `HORIZON_LAUNCHER_PAGE=mods` (or `modpacks`, `resourcepacks`, `shaders`, `servers`,
     /// `settings`) opens on that page, for screenshots; Home otherwise (`getting-ready`: Home
     /// preparing, `home::getting_ready_preview`; `sign-in`: the owner gate's sheet with a
     /// made-up code, `owner_page::sign_in_preview`; `new-instance`: Home with the New instance
@@ -112,8 +109,6 @@ impl Page {
         match std::env::var("HORIZON_LAUNCHER_PAGE").as_deref() {
             Ok("mods" | "modpacks" | "resourcepacks" | "shaders" | "datapacks") => Page::Mods,
             Ok("servers") => Page::Servers,
-            Ok("versions") => Page::Versions,
-            Ok("notes") => Page::Notes,
             Ok("settings") => Page::Settings,
             _ => Page::Play,
         }
@@ -121,23 +116,12 @@ impl Page {
 
     /// Every page, with its name and icon: the top bar shows all but Settings, which has its
     /// own button.
-    const ALL: [(Page, &'static str, &'static str); 6] = [
+    const ALL: [(Page, &'static str, &'static str); 4] = [
         (Page::Play, "Home", "home"),
         (Page::Mods, "Mods", "package"),
         (Page::Servers, "Servers", "server"),
-        (Page::Versions, "Versions", "archive"),
-        (Page::Notes, "Patch notes", "notes"),
         (Page::Settings, "Settings", "sliders"),
     ];
-}
-
-/// The launcher's own update, as the footer and Settings show it.
-#[derive(Clone, PartialEq)]
-enum SelfUpdate {
-    Idle,
-    Downloading(String, f32),
-    Ready(String),
-    Failed(String),
 }
 
 /// The last game the launcher started ended badly: what it left behind.
@@ -221,10 +205,9 @@ fn crash_fix(summary: &str, report: &str) -> CrashFix {
     }
 }
 
-/// The opening: the wordmark holds at least `OPENING_HOLD` (until the release
-/// list is in, at most `OPENING_MAX`), then the launcher appears over `OPENING_REVEAL`.
+/// The opening: the wordmark holds at least `OPENING_HOLD`, then the launcher appears over
+/// `OPENING_REVEAL`.
 const OPENING_HOLD: Duration = horizon_theme::OPENING_HOLD;
-const OPENING_MAX: Duration = horizon_theme::OPENING_MAX;
 const OPENING_REVEAL: Duration = horizon_theme::OPENING_REVEAL;
 
 /// The phase of the opening at one moment: how far the reveal has gone, 0 to 1.
@@ -239,12 +222,6 @@ fn ease_out_cubic(x: f32) -> f32 {
     horizon_theme::ease_out_cubic(x)
 }
 
-enum Load<T> {
-    Loading,
-    Ready(T),
-    Failed(String),
-}
-
 const LOG_LINES: usize = 2000;
 
 struct Launcher {
@@ -253,33 +230,8 @@ struct Launcher {
     /// How many times the page changed, for the page transition.
     switches: usize,
     content_scroll: Scrollbar,
-    /// The rows of the page's long list (Versions, Patch notes) last drawn.
-    long_list: cull::Cull,
     opening: Option<Opening>,
-    updates: Updates,
-    checked: Option<Instant>,
-    update_error: Option<String>,
-    self_update: SelfUpdate,
-    /// The Horizon version being installed as an update, and whether it becomes the selected one.
-    update_install: Option<(String, bool)>,
-    /// The install bar's previous and current fraction, so it moves rather than jumps.
-    bar: (f32, f32),
-    releases: Load<Vec<Release>>,
     installed: Vec<String>,
-    installing: Option<(String, f32)>,
-    /// The versions being deleted on background threads. Each is already out of `installed`, so
-    /// nothing can launch, select or prepare it, and its row can't install or remove it again.
-    /// More than one may run at once: a row's Remove stays usable while another version goes.
-    removing: Vec<String>,
-    /// What each installed version takes on disk, measured on a thread for the Versions page, and
-    /// the installed list it was measured for.
-    disk: Vec<(String, u64)>,
-    disk_for: Vec<String>,
-    install_error: Option<(String, String)>,
-    /// Import a game build (`build_import`, on the Versions page): whether one is being copied in,
-    /// and why the last one failed.
-    importing_build: bool,
-    import_error: Option<String>,
     /// Native mods (`native_mods`, on the Mods page): the build's step while it runs, why it
     /// failed, and the warning before a build while it is open, with the mods it names.
     native_step: Option<String>,
@@ -305,7 +257,6 @@ struct Launcher {
     /// The top bar's Build log panel (`native_log_page.rs`).
     native_log: native_log_page::NativeLog,
     confirm_remove: Option<String>,
-    picker_open: bool,
     /// Where the accent picker's hue strip is on screen (`themes_page.rs`), to map a click to a
     /// hue.
     hue_area: std::rc::Rc<std::cell::Cell<Option<Bounds<gpui::Pixels>>>>,
@@ -413,7 +364,6 @@ struct Launcher {
     _activation: Subscription,
     /// The session's measurements (`perf.rs`), and when the steps they time began.
     perf: perf::Perf,
-    install_started: Option<Instant>,
     prepare_started: Option<Instant>,
     /// The download under way as first seen (when, files done), for the time left.
     download_seen: Option<(Instant, usize)>,
@@ -560,7 +510,6 @@ impl Launcher {
             page: Page::from_env(),
             switches: 0,
             content_scroll: Scrollbar::default(),
-            long_list: cull::Cull::default(),
             opening: (!settings.skip_opening).then(|| {
                 let focus = cx.focus_handle();
                 window.focus(&focus, cx);
@@ -570,21 +519,7 @@ impl Launcher {
                     focus,
                 }
             }),
-            updates: Updates::default(),
-            checked: None,
-            update_error: None,
-            self_update: SelfUpdate::Idle,
-            update_install: None,
-            bar: (0., 0.),
-            releases: Load::Loading,
             installed,
-            installing: None,
-            removing: Vec::new(),
-            disk: Vec::new(),
-            disk_for: Vec::new(),
-            install_error: None,
-            importing_build: false,
-            import_error: None,
             native_step: None,
             native_started: None,
             native_done: None,
@@ -596,7 +531,6 @@ impl Launcher {
             native_mismatch: None,
             native_log: Default::default(),
             confirm_remove: None,
-            picker_open: false,
             hue_area: std::rc::Rc::new(std::cell::Cell::new(None)),
             hue_dragging: false,
             language_menu: false,
@@ -665,7 +599,6 @@ impl Launcher {
             _appearance: appearance,
             _activation: cx.observe_window_activation(window, |_, _, cx| cx.notify()),
             perf: perf::Perf::new("session"),
-            install_started: None,
             prepare_started: None,
             download_seen: None,
             home_tab: home_tabs::HomeTab::from_env(),
@@ -750,7 +683,6 @@ impl Launcher {
         });
         this.load_profile_heads();
         this.load_auth_statuses(true);
-        this.fetch_startup_releases();
         this.fetch_links();
         this.check_new_minecraft(cx);
         if home::getting_ready_preview() {
@@ -838,62 +770,13 @@ impl Launcher {
             self.page = page;
             self.switches += 1;
             self.content_scroll = Scrollbar::default();
-            self.long_list = cull::Cull::default();
             if page == Page::Mods {
                 self.mods.reset_lists();
             }
         }
-        self.picker_open = false;
         self.language_menu = false;
         self.mods.browse.sort_menu = false;
         self.account_menu = false;
-    }
-
-    fn check_updates(&mut self) {
-        self.checked = Some(Instant::now());
-        let tx = self.tx.clone();
-        std::thread::spawn(move || {
-            let _ = tx.send(Msg::Updates(backend::check_updates().map(Box::new)));
-        });
-    }
-
-    fn update_launcher(&mut self, release: Release) {
-        if !backend::self_update_allowed()
-            || matches!(
-                self.self_update,
-                SelfUpdate::Downloading(..) | SelfUpdate::Ready(_)
-            )
-        {
-            return;
-        }
-        let version = backend::launcher_version(&release.tag)
-            .unwrap_or_default()
-            .to_string();
-        self.self_update = SelfUpdate::Downloading(version, 0.);
-        let tx = self.tx.clone();
-        std::thread::spawn(move || {
-            let progress = |p| {
-                let _ = tx.send(Msg::LauncherProgress(p));
-            };
-            let _ = tx.send(Msg::LauncherUpdated(backend::self_update(
-                &release, progress,
-            )));
-        });
-    }
-
-    /// Installs the Horizon version the last check found, keeping the player's choice of
-    /// version unless they were on the newest one.
-    fn install_update(&mut self) {
-        let Some(release) = self.updates.horizon.clone() else {
-            return;
-        };
-        if self.installing.is_some() || self.removing.contains(&release.tag) {
-            return;
-        }
-        let select =
-            backend::select_after_update(self.settings.selected.as_deref(), &self.installed);
-        self.update_install = Some((release.tag.clone(), select));
-        self.install(&release);
     }
 
     /// The native mods turned on in the instance Play starts, unpacked and checked, with their
@@ -966,25 +849,6 @@ impl Launcher {
         });
     }
 
-    fn fetch_releases(&mut self) {
-        self.releases = Load::Loading;
-        let tx = self.tx.clone();
-        std::thread::spawn(move || {
-            let _ = tx.send(Msg::Releases(backend::releases()));
-        });
-    }
-
-    fn fetch_startup_releases(&mut self) {
-        self.checked = Some(Instant::now());
-        let tx = self.tx.clone();
-        std::thread::spawn(move || {
-            let updates = backend::releases_and_updates(|releases| {
-                let _ = tx.send(Msg::Releases(releases));
-            });
-            let _ = tx.send(Msg::Updates(updates.map(Box::new)));
-        });
-    }
-
     fn fetch_links(&self) {
         let tx = self.tx.clone();
         std::thread::spawn(move || {
@@ -1001,7 +865,7 @@ impl Launcher {
                 changed = true;
             }
             Some(perf::Step::Scroll) => {
-                self.go(Page::Versions);
+                self.go(Page::Mods);
                 changed = true;
             }
             Some(perf::Step::Quit) => cx.quit(),
@@ -1017,12 +881,6 @@ impl Launcher {
         while let Ok(msg) = self.rx.try_recv() {
             changed = true;
             match msg {
-                Msg::Releases(r) => {
-                    if let (Ok(_), Some(checked)) = (&r, self.checked) {
-                        self.perf.record_since("launcher.release_list_ms", checked);
-                    }
-                    self.releases = r.map_or_else(Load::Failed, Load::Ready)
-                }
                 Msg::Links(links) => {
                     // The official server may have moved: its list entry and its count follow.
                     self.multiplayer.stale();
@@ -1193,82 +1051,6 @@ impl Launcher {
                         }
                     }
                 }
-                Msg::Progress(tag, p) => {
-                    self.bar = (self.bar.1, p);
-                    self.installing = Some((tag, p));
-                }
-                Msg::Installed(tag, result) => {
-                    self.installing = None;
-                    self.bar = (0., 0.);
-                    self.installed = backend::installed();
-                    let as_update = self.update_install.take().filter(|(t, _)| *t == tag);
-                    if let (Ok(()), Some(started)) = (&result, self.install_started.take()) {
-                        let name = if as_update.is_some() {
-                            "launcher.update_ms"
-                        } else {
-                            "launcher.install_ms"
-                        };
-                        self.perf.record_since(name, started);
-                    }
-                    match result {
-                        Ok(()) => {
-                            if self.updates.horizon.as_ref().is_some_and(|r| r.tag == tag) {
-                                self.updates.horizon = None;
-                            }
-                            if as_update.is_none_or(|(_, select)| select) {
-                                self.settings.selected = Some(tag);
-                            }
-                            // Pruning reads settings from disk: protect the selection only once
-                            // it has been saved there. A failed save leaves all versions in place.
-                            if self.save_settings() {
-                                let tx = self.tx.clone();
-                                std::thread::spawn(move || {
-                                    let _ = tx.send(Msg::Pruned(backend::prune_old_versions()));
-                                });
-                            }
-                        }
-                        Err(e) => self.install_error = Some((tag, e)),
-                    }
-                }
-                Msg::Removed(tag, result) => {
-                    self.removing.retain(|t| *t != tag);
-                    self.installed = backend::installed();
-                    let selected = if self.settings_save_error.is_some() {
-                        self.settings.selected.take()
-                    } else {
-                        Settings::load().selected
-                    };
-                    self.settings.selected = selection_after_removal(&self.installed, selected);
-                    if let Err(e) = result {
-                        self.install_error = Some((tag, e));
-                    }
-                }
-                Msg::DiskUse(disk) => self.disk = disk,
-                Msg::Imported(result) => {
-                    self.importing_build = false;
-                    self.installed = backend::installed();
-                    match result {
-                        // `build_import::import` saved the selection; this keeps the window's copy.
-                        Ok(tag) => self.settings.selected = Some(tag),
-                        Err(e) => self.import_error = Some(e),
-                    }
-                }
-                Msg::Pruned(gone) => {
-                    if !gone.is_empty() {
-                        self.installed = backend::installed();
-                    }
-                }
-                Msg::Updates(Ok(updates)) => {
-                    self.update_error = None;
-                    self.updates = *updates;
-                    if self.settings.auto_install() {
-                        self.install_update();
-                    }
-                    if let Some(release) = self.updates.launcher.clone() {
-                        self.update_launcher(release);
-                    }
-                }
-                Msg::Updates(Err(e)) => self.update_error = Some(e),
                 Msg::NativeProgress(step) => self.native_step = Some(step),
                 Msg::Native(result) => {
                     // The last step of a build that worked says how it went.
@@ -1287,21 +1069,6 @@ impl Launcher {
                         Err(Err(e)) => self.native_error = Some(e),
                         Ok(_) => {}
                     }
-                }
-                Msg::LauncherProgress(p) => {
-                    if let SelfUpdate::Downloading(_, f) = &mut self.self_update {
-                        *f = p;
-                    }
-                }
-                Msg::LauncherUpdated(result) => {
-                    let version = match &self.self_update {
-                        SelfUpdate::Downloading(v, _) => v.clone(),
-                        _ => String::new(),
-                    };
-                    self.self_update = match result {
-                        Ok(()) => SelfUpdate::Ready(version),
-                        Err(e) => SelfUpdate::Failed(e),
-                    };
                 }
                 Msg::PackLine(line) => {
                     self.pack_log.push_back(line);
@@ -1419,6 +1186,8 @@ impl Launcher {
                         Job::Server => {}
                     }
                 }
+                // Releases, installs, updates and removals have no page in this build.
+                _ => {}
             }
         }
         changed |= self.servers_tick();
@@ -1451,12 +1220,6 @@ impl Launcher {
                 }
                 changed = true;
             }
-        }
-        if self
-            .checked
-            .is_some_and(|at| at.elapsed() > backend::CHECK_EVERY)
-        {
-            self.check_updates();
         }
         if changed {
             cx.notify();
@@ -1497,82 +1260,6 @@ impl Launcher {
             .selected
             .as_ref()
             .filter(|s| self.installed.contains(s))
-    }
-
-    fn install(&mut self, release: &Release) {
-        if release.asset.is_none() || self.removing.contains(&release.tag) {
-            return;
-        }
-        let (release, tx) = (release.clone(), self.tx.clone());
-        let tag = release.tag.clone();
-        self.installing = Some((tag.clone(), 0.0));
-        self.install_started = Some(Instant::now());
-        self.bar = (0., 0.);
-        self.install_error = None;
-        std::thread::spawn(move || {
-            let progress = |p| {
-                let _ = tx.send(Msg::Progress(tag.clone(), p));
-            };
-            let result = backend::install(&release, progress);
-            let _ = tx.send(Msg::Installed(tag, result));
-        });
-    }
-
-    /// Deletes an installed version on a background thread: a version is thousands of files and
-    /// the window must keep drawing meanwhile. `Msg::Removed` ends it.
-    fn remove(&mut self, tag: &str) {
-        self.confirm_remove = None;
-        let installing = self.installing.as_ref().map(|(t, _)| t.as_str());
-        if !removable(&self.installed, installing, &self.removing, tag) {
-            return;
-        }
-        self.install_error = None;
-        self.removing.push(tag.to_string());
-        self.installed.retain(|t| t != tag);
-        self.settings.selected =
-            selection_after_removal(&self.installed, self.settings.selected.take());
-        let (tag, tx) = (tag.to_string(), self.tx.clone());
-        std::thread::spawn(move || {
-            let result = backend::remove_version(&tag);
-            let _ = tx.send(Msg::Removed(tag, result));
-        });
-    }
-
-    /// Asks for a game program (or a zip holding one) and installs it as its own version on a
-    /// thread: a version is thousands of files. `Msg::Imported` ends it.
-    fn import_build(&mut self, cx: &mut Context<Self>) {
-        // A removal still running could take the folder of the same program imported again.
-        if self.importing_build || !self.removing.is_empty() {
-            return;
-        }
-        let paths = cx.prompt_for_paths(PathPromptOptions {
-            files: true,
-            directories: false,
-            multiple: false,
-            prompt: Some(tr("Import").into()),
-        });
-        cx.spawn(async move |this, cx| {
-            let Ok(Ok(Some(mut paths))) = paths.await else {
-                return;
-            };
-            let Some(path) = paths.pop() else {
-                return;
-            };
-            let _ = this.update(cx, |this, cx| {
-                // Another picker's import, or a removal, may have started meanwhile.
-                if this.importing_build || !this.removing.is_empty() {
-                    return;
-                }
-                this.importing_build = true;
-                this.import_error = None;
-                let tx = this.tx.clone();
-                std::thread::spawn(move || {
-                    let _ = tx.send(Msg::Imported(build_import::import(&path, None)));
-                });
-                cx.notify();
-            });
-        })
-        .detach();
     }
 
     /// Prepares the selected version, its Minecraft files from the player's install or, for an
@@ -1980,20 +1667,6 @@ fn text(step: theme::Step) -> Div {
     }
 }
 
-/// A release's tag as a title: mono, so its digits read at a glance.
-fn version_tag(tag: &str) -> Div {
-    div()
-        .font_family(theme::MONO)
-        .text_size(px(22.))
-        .line_height(px(28.))
-        .font_weight(FontWeight::MEDIUM)
-        .child(
-            horizon_launcher::nightly::label(tag)
-                .or_else(|| build_import::label(tag))
-                .unwrap_or_else(|| tag.trim_start_matches('v').to_string()),
-        )
-}
-
 /// KRETOS' own mark (`assets/kretos-launcher.png`), decoded once for every size it is drawn at.
 static BRAND_LOGO: OnceLock<Option<Arc<gpui::RenderImage>>> = OnceLock::new();
 
@@ -2362,27 +2035,6 @@ fn starts_now(prepared: bool, preparing: bool, running: bool) -> bool {
     play_press(prepared, None, preparing || running) == PlayPress::Play
 }
 
-/// Whether `tag` can start being deleted now: it is installed, no install is writing it, and it
-/// is not already going. Another version deleting at the same time does not stop it.
-fn removable(
-    installed: &[String],
-    installing: Option<&str>,
-    removing: &[String],
-    tag: &str,
-) -> bool {
-    installing != Some(tag)
-        && installed.iter().any(|t| t == tag)
-        && !removing.iter().any(|t| t == tag)
-}
-
-/// The selected version once one has been removed: the saved choice if it is still installed,
-/// else the newest left.
-fn selection_after_removal(installed: &[String], saved: Option<String>) -> Option<String> {
-    saved
-        .filter(|s| installed.contains(s))
-        .or_else(|| installed.first().cloned())
-}
-
 fn disabled(b: Stateful<Div>) -> Stateful<Div> {
     b.opacity(theme::DISABLED).cursor_default().tab_stop(false)
 }
@@ -2409,15 +2061,6 @@ fn page_header(title: &str, description: &str, t: &Theme) -> Div {
 /// One row of a list, as its own panel: a name in the pixel face with an optional detail under
 /// it, then a value or a control on the right. Rows were numbered in the quiet look; `_n` keeps
 /// the call sites as they are.
-/// How an available update is named: a Nightly by its title ("Nightly 2026-10-28 · 0c02067"), a
-/// release by its tag.
-fn update_name(release: &Release) -> &str {
-    match release.nightly {
-        Some(_) => &release.name,
-        None => &release.tag,
-    }
-}
-
 fn index_row(
     _n: usize,
     name: impl IntoElement,
@@ -2704,8 +2347,8 @@ impl Launcher {
             )
     }
 
-    /// The sidebar, from the top of the window: the wordmark, Horizon and the imported modpacks,
-    /// the player's servers, then the launcher's own update, the community links and its version.
+    /// The sidebar, from the top of the window: the wordmark, the instances, the player's
+    /// servers, then the community links and its version.
     fn sidebar(&mut self, window: &Window, cx: &mut Context<Self>) -> Stateful<Div> {
         let t = self.theme;
         let n = t.night;
@@ -2794,55 +2437,6 @@ impl Launcher {
             )
         };
         let mut foot = div().mt_auto().flex().flex_col().gap(px(2.)).pt(px(12.));
-        let update = |line: String| {
-            plate::plate(&n)
-                .flex()
-                .flex_col()
-                .gap(px(8.))
-                .p(px(12.))
-                .mb(px(6.))
-                .child(
-                    shell::text(theme::night::UI, shell::c(n.ink))
-                        .relative()
-                        .child(line),
-                )
-        };
-        match &self.self_update {
-            SelfUpdate::Downloading(version, f) => {
-                foot = foot.child(
-                    update(trf(
-                        "Launcher {version}  {percent}%",
-                        &[
-                            ("version", version),
-                            ("percent", &format!("{:.0}", f * 100.)),
-                        ],
-                    ))
-                    .child(
-                        div()
-                            .relative()
-                            .flex()
-                            .child(progress_bar(Some((*f, *f)), &t)),
-                    ),
-                )
-            }
-            SelfUpdate::Ready(version) => {
-                foot = foot.child(
-                    update(trf(
-                        "Launcher updated to {version}",
-                        &[("version", version)],
-                    ))
-                    .child(div().relative().flex().child(
-                        button("restart", "Restart", Kind::Primary, &t).on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.self_update = SelfUpdate::Failed(backend::restart());
-                                cx.notify();
-                            },
-                        )),
-                    )),
-                )
-            }
-            _ => {}
-        }
         // Sculk's card above the links: seen without scrolling, on every page but Servers, which shows
         // its wide banner. Tall where the sidebar has the height for it besides the wordmark, its rows
         // (52 high each, under headings of 40) and the links, compact otherwise. After a while on
@@ -2955,139 +2549,6 @@ impl Launcher {
         closed_by_press(self.menu_closed_at.take(), event)
     }
 
-    fn picker(&self, cx: &mut Context<Self>) -> Div {
-        let t = self.theme;
-        // "Nightly · ba6344a", a release's tag: the menu lists the full tags.
-        let label = self.selected().map_or_else(
-            || tr("No version").into(),
-            |tag| {
-                horizon_launcher::nightly::label(tag)
-                    .or_else(|| build_import::label(tag))
-                    .unwrap_or_else(|| tag.clone())
-            },
-        );
-        // As tall as Play: "Version" over the tag, and a chevron.
-        let n = t.night;
-        let mut wrap = div().relative().child(
-            keyboard(div().id("picker"), &t)
-                .relative()
-                .flex()
-                .items_center()
-                .gap(px(14.))
-                .h(px(theme::night::PLAY))
-                .pl(px(14.))
-                .pr(px(12.))
-                .rounded(px(theme::night::RADIUS_CONTROL))
-                .bg(plate::alpha(n.card_hi, n.card_hi_alpha))
-                .border_1()
-                .border_color(plate::alpha(n.stroke, n.stroke_alpha))
-                .cursor_pointer()
-                .hover(move |s| s.border_color(plate::alpha(n.stroke, 3. * n.stroke_alpha)))
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(2.))
-                        .child(
-                            shell::text(theme::night::CAPTION, t.muted)
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(tr("Version").to_string()),
-                        )
-                        .child(shell::text(theme::night::UI, t.ink).child(label)),
-                )
-                .child(blocks::icon("chevron-down", 20., t.muted))
-                .on_click(cx.listener(|this, event: &ClickEvent, _, cx| {
-                    if !this.closed_by_this_press(event) {
-                        this.picker_open = !this.picker_open;
-                    }
-                    cx.notify();
-                })),
-        );
-        if self.picker_open {
-            let mut menu = div()
-                .absolute()
-                .top(px(theme::night::PLAY + 6.))
-                .left_0()
-                .w(px(340.))
-                .p(px(6.))
-                .rounded(px(theme::night::RADIUS_CONTROL))
-                .border_1()
-                .border_color(plate::alpha(n.stroke, 2. * n.stroke_alpha))
-                .bg(t.surface)
-                .flex()
-                .flex_col()
-                .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
-                    this.picker_open = false;
-                    this.menu_closed_at = Some(event.position);
-                    cx.notify();
-                }));
-            // Picking a version keeps the selected instance on it; the launcher's own version
-            // (newest unless chosen otherwise on Versions) follows updates.
-            let follows = self.launcher_version().cloned();
-            for tag in &self.installed {
-                let selected = self.selected() == Some(tag);
-                let tag = tag.clone();
-                let latest = follows.as_ref() == Some(&tag);
-                menu = menu.child(
-                    div()
-                        .id(SharedString::from(format!("pick-{tag}")))
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .gap(px(12.))
-                        .h(px(32.))
-                        .px(px(10.))
-                        .rounded(px(theme::RADIUS))
-                        .font_family(theme::MONO)
-                        .text_size(px(theme::CAPTION.px))
-                        .text_color(t.ink)
-                        .cursor_pointer()
-                        .hover(move |s| s.bg(t.plate_soft))
-                        .child(div().min_w_0().truncate().child(tag.clone()))
-                        .child(
-                            div()
-                                .flex()
-                                .flex_none()
-                                .items_center()
-                                .gap(px(8.))
-                                .when(latest, |d| {
-                                    d.child(caps(tr("auto-update")).flex_none().text_color(t.muted))
-                                })
-                                .when(selected, |d| {
-                                    d.child(div().size(px(6.)).rounded_full().bg(t.accent))
-                                }),
-                        )
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.pin_version((!latest).then(|| tag.clone()));
-                            this.picker_open = false;
-                            cx.notify();
-                        })),
-                );
-            }
-            menu = menu.child(div().my(px(6.)).h(px(1.)).bg(t.rule)).child(
-                div()
-                    .id("manage")
-                    .flex()
-                    .items_center()
-                    .h(px(32.))
-                    .px(px(10.))
-                    .rounded(px(theme::RADIUS))
-                    .text_size(px(theme::LABEL.px))
-                    .text_color(t.muted)
-                    .cursor_pointer()
-                    .hover(move |s| s.bg(t.plate_soft).text_color(t.ink))
-                    .child(tr("Manage versions"))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.go(Page::Versions);
-                        this.picker_open = false;
-                        cx.notify();
-                    })),
-            );
-            wrap = wrap.child(gpui::deferred(menu).with_priority(1));
-        }
-        wrap
-    }
-
     fn play_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
         // A Java instance plays Mojang's game: no Horizon version, nothing of Horizon's to prepare.
@@ -3109,14 +2570,7 @@ impl Launcher {
                     "Start the game, or run a server for others to join.",
                     &t,
                 ))
-                .child(centered(tr("No version installed yet."), &t).child(
-                    button("go-versions", "Choose a version", Kind::Secondary, &t).on_click(
-                        cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.go(Page::Versions);
-                            cx.notify();
-                        }),
-                    ),
-                ))
+                .child(centered(tr("No version installed yet."), &t))
                 .children(memory);
         };
         let prepared = backend::is_prepared(&tag);
@@ -3449,11 +2903,11 @@ impl Launcher {
                         Some(l) => format!("{version} · {} {}", l.kind.name(), l.version),
                         None => version.clone(),
                     };
-                    self.hero("", &game, true, cx)
+                    self.hero(&game, true, cx)
                 }
-                None => self.hero(&tag, &version, prepared, cx),
+                None => self.hero(&version, prepared, cx),
             };
-            let actions = self.home_actions(prepared || java.is_some(), java.is_some(), cx);
+            let actions = self.home_actions(prepared || java.is_some(), cx);
             // The banner: the hero and the Play row over the sky (`sky.rs`), or over the player's
             // own picture under a veil of the page colour. It reaches the content's edges and the top
             // bar.
@@ -3692,23 +3146,6 @@ impl Launcher {
 
     fn settings_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
-        let toggle = switch("auto-install", self.settings.auto_install(), &t).on_click(
-            cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.settings.install_new_versions = Some(!this.settings.auto_install());
-                this.save_settings();
-                if this.settings.auto_install() {
-                    this.install_update();
-                }
-                cx.notify();
-            }),
-        );
-        let prune = switch("auto-prune", self.settings.auto_prune(), &t).on_click(cx.listener(
-            |this, _: &ClickEvent, _, cx| {
-                this.settings.prune_old_versions = Some(!this.settings.auto_prune());
-                this.save_settings();
-                cx.notify();
-            },
-        ));
         let opening = switch("opening", !self.settings.skip_opening, &t).on_click(cx.listener(
             |this, _: &ClickEvent, _, cx| {
                 this.settings.skip_opening = !this.settings.skip_opening;
@@ -3730,80 +3167,6 @@ impl Launcher {
                 cx.notify();
             }),
         );
-        let horizon = match (&self.updates.horizon, &self.update_error) {
-            (Some(r), _) => trf("{version} available", &[("version", update_name(r))]),
-            (None, Some(e)) => e.clone(),
-            (None, None) if self.checked.is_some() => tr("Up to date").to_string(),
-            _ => tr("Checking…").to_string(),
-        };
-        let horizon_action = self
-            .updates
-            .horizon
-            .as_ref()
-            .filter(|_| self.installing.is_none())
-            .map(|_| {
-                button("settings-install", "Install", Kind::Secondary, &t)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.install_update();
-                        cx.notify();
-                    }))
-                    .into_any_element()
-            });
-        let launcher = match &self.self_update {
-            SelfUpdate::Downloading(v, p) => {
-                let done = format!("{:.0}", p * 100.);
-                let said = trf(
-                    "downloading {version}, {percent}%",
-                    &[("version", v), ("percent", &done)],
-                );
-                format!("{}  ·  {said}", backend::VERSION)
-            }
-            SelfUpdate::Ready(v) => trf(
-                "Updated to {version}. Restart the launcher to use it.",
-                &[("version", v)],
-            ),
-            SelfUpdate::Failed(e) => format!(
-                "{}  ·  {}",
-                backend::VERSION,
-                trf("the update failed: {error}", &[("error", e)])
-            ),
-            SelfUpdate::Idle => match &self.updates.launcher {
-                Some(r) => format!(
-                    "{}  ·  {}",
-                    backend::VERSION,
-                    trf(
-                        "{version} available",
-                        &[(
-                            "version",
-                            backend::launcher_version(&r.tag).unwrap_or_default()
-                        )]
-                    )
-                ),
-                None if self.checked.is_some() && self.update_error.is_none() => {
-                    format!("{}  ·  {}", backend::VERSION, tr("up to date"))
-                }
-                None => backend::VERSION.to_string(),
-            },
-        };
-        let launcher_action = match &self.self_update {
-            SelfUpdate::Ready(_) => Some(
-                button("restart-settings", "Restart", Kind::Secondary, &t)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.self_update = SelfUpdate::Failed(backend::restart());
-                        cx.notify();
-                    }))
-                    .into_any_element(),
-            ),
-            SelfUpdate::Downloading(..) => None,
-            _ => Some(
-                button("check", "Check now", Kind::Ghost, &t)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.check_updates();
-                        cx.notify();
-                    }))
-                    .into_any_element(),
-            ),
-        };
         let mono = |s: String| div().font_family(theme::MONO).child(s).into_any_element();
         let plain = |s: &str| div().child(tr(s).to_string()).into_any_element();
         let (accounts, n) = self.account_rows(cx);
@@ -3839,7 +3202,7 @@ impl Launcher {
             .gap(px(32.))
             .child(page_header(
                 "Settings",
-                "Accounts, updates, and the launcher itself.",
+                "Accounts, appearance, and the launcher's folders.",
                 &t,
             ))
             .child(
@@ -3849,35 +3212,13 @@ impl Launcher {
                     .child(group("Account", "user").mt_0())
                     .child(accounts)
                     .child(offline)
-                    .child(group("Updates", "reload"))
-                    .child(index_row(
-                        n + 1,
-                        tr("Install new versions automatically"),
-                        Some(plain(
-                            "Your selected version only changes if you were playing the newest one.",
-                        )),
-                        Some(toggle.into_any_element()),
-                        &t,
-                    ))
-                    .child(index_row(
-                        n + 2,
-                        tr("Delete old versions automatically"),
-                        Some(
-                            div()
-                                .child(trf(
-                                    "Keeps the {count} newest, the one in use and the ones your instances use. Deleted versions install again from the Versions page.",
-                                    &[("count", &self.settings.keep_newest().to_string())],
-                                ))
-                                .into_any_element(),
-                        ),
-                        Some(prune.into_any_element()),
-                        &t,
-                    ))
                     .child(group("Launcher", "monitor"))
                     .child(index_row(
                         n + 3,
                         tr("Appearance"),
-                        Some(plain("Dark by default. System follows your computer's light or dark.")),
+                        Some(plain(
+                            "Dark by default. System follows your computer's light or dark.",
+                        )),
                         Some(appearance.into_any_element()),
                         &t,
                     ))
@@ -3888,7 +3229,7 @@ impl Launcher {
                     .child(index_row(
                         n + 3,
                         tr("Show the opening"),
-                        Some(plain("The wordmark, while the release list loads.")),
+                        Some(plain("The wordmark, while the launcher starts.")),
                         Some(opening.into_any_element()),
                         &t,
                     ))
@@ -3913,14 +3254,6 @@ impl Launcher {
                     .child(group("AI", "terminal"))
                     .child(self.no_ai_row(n + 6, cx))
                     .child(group("About", "info-box"))
-                    .child(index_row(n + 7, "Horizon", Some(plain(&horizon)), horizon_action, &t))
-                    .child(index_row(
-                        n + 8,
-                        tr("Launcher"),
-                        Some(plain(&launcher)),
-                        launcher_action,
-                        &t,
-                    ))
                     .child(index_row(
                         n + 9,
                         tr("Data folder"),
@@ -4513,533 +3846,6 @@ impl Launcher {
             self.joining = None;
         }
     }
-
-    /// Use and Remove for an installed version; Remove asks once more before it deletes.
-    fn version_actions(&self, tag: &str, selected: bool, cx: &mut Context<Self>) -> Div {
-        let t = self.theme;
-        let confirming = self.confirm_remove.as_deref() == Some(tag);
-        let (t1, t2) = (tag.to_string(), tag.to_string());
-        div()
-            .flex()
-            .items_center()
-            .gap(px(4.))
-            .when(!selected && !confirming, |d| {
-                d.child(
-                    button(format!("use-{tag}"), "Use", Kind::Ghost, &t).on_click(cx.listener(
-                        move |this, _: &ClickEvent, _, cx| {
-                            this.settings.selected = Some(t1.clone());
-                            this.save_settings();
-                            cx.notify();
-                        },
-                    )),
-                )
-            })
-            .child(
-                button(
-                    format!("remove-{tag}"),
-                    if confirming {
-                        "Remove for good"
-                    } else {
-                        "Remove"
-                    },
-                    if confirming {
-                        Kind::Secondary
-                    } else {
-                        Kind::Ghost
-                    },
-                    &t,
-                )
-                .when(confirming, |b| b.text_color(t.danger))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    if this.confirm_remove.as_ref() == Some(&t2) {
-                        this.remove(&t2);
-                    } else {
-                        this.confirm_remove = Some(t2.clone());
-                    }
-                    cx.notify();
-                })),
-            )
-    }
-
-    /// One installed build made here on the Versions page, a native build or an imported one:
-    /// what it was made from, and Use and Remove.
-    fn local_build_row(
-        &self,
-        tag: &str,
-        on_disk: &dyn Fn(&String) -> Option<u64>,
-        cx: &mut Context<Self>,
-    ) -> Div {
-        let t = self.theme;
-        let selected = self.selected().map(String::as_str) == Some(tag);
-        let mut meta = Vec::new();
-        if let Some(about) = native_mods::about(tag) {
-            meta.push(trf("Built on {base}", &[("base", &about.base)]));
-        }
-        if let Some(about) = build_import::about(tag) {
-            let base = horizon_launcher::nightly::label(&about.base).unwrap_or(about.base);
-            meta.push(trf("Game files from {base}", &[("base", &base)]));
-            meta.push(about.file);
-        }
-        if let Some(n) = on_disk(&tag.to_string()) {
-            meta.push(trf("{size} on disk", &[("size", &megabytes(n))]));
-        }
-        let right = if self.removing.iter().any(|r| r == tag) {
-            div()
-                .flex()
-                .items_center()
-                .gap(px(10.))
-                .w(px(180.))
-                .child(progress_bar(None, &t))
-                .child(text(theme::MICRO).text_color(t.muted).child("Removing…"))
-        } else {
-            self.version_actions(tag, selected, cx)
-        };
-        let error = self
-            .install_error
-            .as_ref()
-            .filter(|(e, _)| e == tag)
-            .map(|(_, e)| e.clone());
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(10.))
-            .py(px(14.))
-            .px(px(16.))
-            .bg(t.panel)
-            .border_2()
-            .border_color(t.outline)
-            .children(blocks::edges(t.bevel, t.lip, theme::BEVEL))
-            .child(
-                div()
-                    .relative()
-                    .flex()
-                    .items_center()
-                    .gap(px(16.))
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .flex_1()
-                            .min_w_0()
-                            .gap(px(4.))
-                            .child(version_tag(tag).text_color(t.ink))
-                            .child(caps(meta.join("  ·  ")).text_color(t.muted)),
-                    )
-                    .children(selected.then(|| caps(tr("In use")).text_color(t.accent)))
-                    .child(
-                        div()
-                            .flex()
-                            .justify_end()
-                            .w(px(190.))
-                            .flex_none()
-                            .child(right),
-                    ),
-            )
-            .children(error.map(|e| notice(e, &t)))
-    }
-
-    /// The installed builds of one kind made here (`is`: native or imported) under their caption,
-    /// with a notice above them; None when there are none.
-    fn local_builds(
-        &self,
-        title: &str,
-        is: fn(&str) -> bool,
-        notice_: Option<&str>,
-        on_disk: &dyn Fn(&String) -> Option<u64>,
-        cx: &mut Context<Self>,
-    ) -> Option<Div> {
-        let t = self.theme;
-        let tags: Vec<&String> = self
-            .installed
-            .iter()
-            .chain(&self.removing)
-            .filter(|v| is(v))
-            .collect();
-        (!tags.is_empty()).then(|| {
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(8.))
-                .child(caps(tr(title)).text_color(t.muted))
-                .children(notice_.map(|n| notice(n.to_string(), &t)))
-                .children(
-                    tags.into_iter()
-                        .map(|tag| self.local_build_row(tag, on_disk, cx)),
-                )
-        })
-    }
-
-    fn versions_page(&mut self, cx: &mut Context<Self>) -> Div {
-        let t = self.theme;
-        let header = page_header(
-            "Versions",
-            "Builds from GitHub. Each one installs into its own folder.",
-            &t,
-        );
-        // Measured again when the installed versions change.
-        if self.disk_for != self.installed {
-            self.disk_for = self.installed.clone();
-            let (tags, tx) = (self.installed.clone(), self.tx.clone());
-            std::thread::spawn(move || {
-                let disk = tags.into_iter().map(|t| {
-                    let n = backend::disk_use(&t);
-                    (t, n)
-                });
-                let _ = tx.send(Msg::DiskUse(disk.collect()));
-            });
-        }
-        let on_disk = |tag: &String| {
-            let found = self.disk.iter().find(|(t, _)| t == tag);
-            found
-                .filter(|_| self.installed.contains(tag))
-                .map(|(_, n)| *n)
-        };
-        let used: u64 = self.installed.iter().filter_map(on_disk).sum();
-        // The list's own action at the end of the line above it: a build the player has.
-        let import: AnyElement = if self.importing_build {
-            div()
-                .flex()
-                .items_center()
-                .gap(px(10.))
-                .w(px(180.))
-                .child(progress_bar(None, &t))
-                .child(
-                    text(theme::MICRO)
-                        .text_color(t.muted)
-                        .child(tr("Importing…")),
-                )
-                .into_any_element()
-        } else {
-            button("import-build", "Import a game build…", Kind::Secondary, &t)
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.import_build(cx)))
-                .into_any_element()
-        };
-        let page = div()
-            .flex()
-            .flex_col()
-            .gap(px(32.))
-            .child(header)
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(16.))
-                    .child(text(theme::UI).text_color(t.muted).when(used > 0, |d| {
-                        d.child(trf(
-                            "Installed versions use {size}.",
-                            &[("size", &megabytes(used))],
-                        ))
-                    }))
-                    .child(import),
-            )
-            .children(self.import_error.clone().map(|e| notice(e, &t)));
-        // Builds made here, not downloaded, are listed apart from the releases.
-        let page = page
-            .children(self.local_builds(
-                "Native mod builds",
-                native_mods::is_native,
-                None,
-                &on_disk,
-                cx,
-            ))
-            .children(self.local_builds(
-                "Imported builds",
-                build_import::is_imported,
-                Some(tr(
-                    "Unsigned: you picked these programs yourself, and Horizon can't \
-                    check where they came from. Updates never replace them.",
-                )),
-                &on_disk,
-                cx,
-            ));
-        let releases = match &self.releases {
-            Load::Loading => return page.child(centered(tr("Loading releases…"), &t)),
-            Load::Failed(e) => {
-                return page.child(
-                    centered(&trf("Couldn't load releases. {error}", &[("error", e)]), &t).child(
-                        button("retry", "Try again", Kind::Secondary, &t).on_click(cx.listener(
-                            |this, _: &ClickEvent, _, cx| {
-                                this.fetch_releases();
-                                cx.notify();
-                            },
-                        )),
-                    ),
-                )
-            }
-            Load::Ready(r) if r.is_empty() => {
-                return page.child(centered(tr("No releases yet."), &t));
-            }
-            Load::Ready(r) => r,
-        };
-        // A hundred releases: only the rows near the screen are drawn.
-        let keep = |i: usize| {
-            let tag = &releases[i].tag;
-            self.installing.as_ref().is_some_and(|(t, _)| t == tag)
-                || self.install_error.as_ref().is_some_and(|(t, _)| t == tag)
-                || self.confirm_remove.as_ref() == Some(tag)
-                || self.removing.contains(tag)
-        };
-        let list = self.long_list.clone().column(
-            &self.content_scroll.handle,
-            releases.len(),
-            8.,
-            keep,
-            |i| {
-                let release = releases[i].clone();
-                let tag = release.tag.clone();
-                let installed = self.installed.contains(&tag);
-                let selected = self.selected() == Some(&tag);
-                let mut meta = vec![release.date.clone()];
-                if let Some((_, size)) = release.asset {
-                    meta.push(megabytes(size));
-                }
-                if let Some(n) = on_disk(&tag) {
-                    meta.push(trf("{size} on disk", &[("size", &megabytes(n))]));
-                }
-                let summary = release
-                    .name
-                    .split_once(": ")
-                    .map(|(_, rest)| rest.to_string())
-                    .unwrap_or_else(|| release.name.clone());
-                let right: gpui::AnyElement = if let Some((_, p)) =
-                    self.installing.as_ref().filter(|(t, _)| *t == tag)
-                {
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(10.))
-                        .w(px(180.))
-                        .child(progress_bar(Some(self.bar), &t))
-                        .child(
-                            text(theme::MICRO)
-                                .w(px(36.))
-                                .text_color(t.muted)
-                                .child(format!("{:.0}%", p * 100.)),
-                        )
-                        .into_any_element()
-                } else if self.removing.contains(&tag) {
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(10.))
-                        .w(px(180.))
-                        .child(progress_bar(None, &t))
-                        .child(text(theme::MICRO).text_color(t.muted).child("Removing…"))
-                        .into_any_element()
-                } else if installed {
-                    self.version_actions(&tag, selected, cx).into_any_element()
-                } else if release.asset.is_none() {
-                    text(theme::CAPTION)
-                        .text_color(t.muted)
-                        .child(tr("No build for this platform"))
-                        .into_any_element()
-                } else {
-                    let mut b = button(format!("install-{tag}"), "Install", Kind::Secondary, &t);
-                    if self.installing.is_some() {
-                        b = disabled(b);
-                    } else {
-                        b = b.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.install(&release);
-                            cx.notify();
-                        }));
-                    }
-                    b.into_any_element()
-                };
-                let status = if selected {
-                    Some(caps(tr("In use")).text_color(t.accent))
-                } else if installed {
-                    Some(caps(tr("Installed")).text_color(t.ink_soft))
-                } else {
-                    None
-                };
-                let error = self
-                    .install_error
-                    .as_ref()
-                    .filter(|(t, _)| *t == tag)
-                    .map(|(_, e)| e.clone());
-                let id = SharedString::from(format!("release-{tag}"));
-                let row = div()
-                    .id(id.clone())
-                    .relative()
-                    .flex()
-                    .flex_col()
-                    .gap(px(10.))
-                    .py(px(14.))
-                    .px(px(16.))
-                    .mb(px(8.))
-                    .bg(t.panel)
-                    .border_2()
-                    .border_color(t.outline)
-                    .children(blocks::edges(t.bevel, t.lip, theme::BEVEL))
-                    .child(hover_layer(&id, t.raised, 0., 0.))
-                    .child(
-                        div()
-                            .relative()
-                            .flex()
-                            .items_center()
-                            .gap(px(16.))
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .gap(px(4.))
-                                    .child(version_tag(&tag).text_color(t.ink))
-                                    .child(
-                                        text(theme::UI)
-                                            .text_color(t.muted)
-                                            .truncate()
-                                            .child(summary),
-                                    ),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .items_end()
-                                    .gap(px(2.))
-                                    .flex_none()
-                                    .children(status)
-                                    .child(caps(meta.join("  ·  ")).text_color(t.muted)),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .justify_end()
-                                    .w(px(190.))
-                                    .flex_none()
-                                    .child(right),
-                            ),
-                    )
-                    .children(error.map(|e| notice(e, &t)));
-                track_hover(row, id)
-            },
-        );
-        page.child(list)
-    }
-
-    fn notes_page(&mut self, cx: &mut Context<Self>) -> Div {
-        let t = self.theme;
-        let sponsor = (!self.links.sponsor.is_empty()).then(|| {
-            plate(&t)
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(16.))
-                .p(px(24.))
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(4.))
-                        .child(
-                            text(theme::HEADING)
-                                .text_color(t.ink)
-                                .child(tr("Support the work below")),
-                        )
-                        .child(text(theme::UI).text_color(t.muted).child(tr(
-                            "Horizon is built in the open. Sponsors fund the next release.",
-                        ))),
-                )
-                .child(
-                    button("sponsor", "Sponsor on GitHub", Kind::Secondary, &t)
-                        .bg(t.plate)
-                        .on_click({
-                            let url = self.links.sponsor.clone();
-                            move |_: &ClickEvent, _, cx| cx.open_url(&url)
-                        }),
-                )
-        });
-        let page = div()
-            .flex()
-            .flex_col()
-            .gap(px(32.))
-            .child(page_header(
-                "Patch notes",
-                "What changed in each release, newest first.",
-                &t,
-            ))
-            .children(sponsor);
-        let releases = match &self.releases {
-            Load::Loading => return page.child(centered(tr("Loading patch notes…"), &t)),
-            Load::Failed(e) => {
-                return page.child(
-                    centered(
-                        &trf("Couldn't load patch notes. {error}", &[("error", e)]),
-                        &t,
-                    )
-                    .child(
-                        button("retry-notes", "Try again", Kind::Secondary, &t).on_click(
-                            cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.fetch_releases();
-                                cx.notify();
-                            }),
-                        ),
-                    ),
-                )
-            }
-            Load::Ready(r) => r,
-        };
-        let list = self.long_list.clone().column(
-            &self.content_scroll.handle,
-            releases.len(),
-            10.,
-            |_| false,
-            |i| {
-                let release = &releases[i];
-                let summary = release
-                    .name
-                    .split_once(": ")
-                    .map(|(_, rest)| rest.to_string())
-                    .unwrap_or_default();
-                div()
-                    .flex()
-                    .flex_col()
-                    .relative()
-                    .gap(px(16.))
-                    .p(px(20.))
-                    .mb(px(10.))
-                    .bg(t.panel)
-                    .border_2()
-                    .border_color(t.outline)
-                    .children(blocks::edges(t.bevel, t.lip, theme::BEVEL))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(px(16.))
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .gap(px(4.))
-                                    .child(version_tag(&release.tag).text_color(t.ink))
-                                    .when(!summary.is_empty(), |d| {
-                                        d.child(text(theme::UI).text_color(t.muted).child(summary))
-                                    }),
-                            )
-                            .child(caps(release.date.clone()).flex_none().text_color(t.muted)),
-                    )
-                    .child(
-                        div()
-                            .max_w(px(640.))
-                            .child(if release.body.trim().is_empty() {
-                                text(theme::UI)
-                                    .text_color(t.muted)
-                                    .child(tr("No notes for this release."))
-                                    .into_any_element()
-                            } else {
-                                markdown::render(&release.body, &t)
-                            }),
-                    )
-            },
-        );
-        page.child(list)
-    }
 }
 
 /// A thin bar. A known fraction eases from its previous value; an unknown one shuttles slowly.
@@ -5105,10 +3911,8 @@ impl Render for Launcher {
         let size = window.viewport_size();
         let content = match self.page {
             Page::Play => self.play_page(cx),
-            Page::Versions => self.versions_page(cx),
             Page::Mods => self.mods_page(cx),
             Page::Servers => self.servers_page(cx),
-            Page::Notes => self.notes_page(cx),
             Page::Settings => self.settings_page(cx),
         };
         self.sky.free_replaced(window);
@@ -5349,12 +4153,11 @@ impl Launcher {
     /// Where the opening is: the reveal's progress (1 when there is no opening) and how long
     /// the wordmark has been showing, in seconds.
     fn opening_phase(&mut self, window: &mut Window) -> (f32, f32) {
-        let loaded = !matches!(self.releases, Load::Loading);
         let Some(opening) = &mut self.opening else {
             return (1., 10.);
         };
         let held = opening.started.get_or_insert_with(Instant::now).elapsed();
-        if opening.reveal.is_none() && ((held >= OPENING_HOLD && loaded) || held >= OPENING_MAX) {
+        if opening.reveal.is_none() && held >= OPENING_HOLD {
             opening.reveal = Some(Instant::now());
         }
         let reveal = opening.reveal.map_or(0., |at| {
@@ -5586,35 +4389,6 @@ mod tests {
         assert!(hit.iter().any(|b| b.action().partial_eq(&Quit)));
         let (hit, _) = keymap.bindings_for_input(&key("cmd-w"), &[]);
         assert!(hit.iter().any(|b| b.action().partial_eq(&CloseWindow)));
-    }
-
-    #[test]
-    fn a_second_version_can_be_removed_while_another_deletes() {
-        let installed = ["v0.2.97".to_string(), "v0.2.76".to_string()];
-        let removing = ["v0.2.97".to_string()];
-        assert!(super::removable(&installed, None, &removing, "v0.2.76"));
-        assert!(!super::removable(&installed, None, &removing, "v0.2.97"));
-        assert!(!super::removable(
-            &installed,
-            Some("v0.2.76"),
-            &[],
-            "v0.2.76"
-        ));
-        assert!(!super::removable(&installed, None, &[], "v0.2.85"));
-    }
-
-    #[test]
-    fn the_selection_survives_a_removal_or_moves_to_the_newest_left() {
-        let left = ["v0.2.49".to_string(), "v0.2.48".to_string()];
-        let pick =
-            |saved: Option<&str>| super::selection_after_removal(&left, saved.map(String::from));
-        assert_eq!(pick(Some("v0.2.48")).as_deref(), Some("v0.2.48"));
-        assert_eq!(pick(Some("v0.2.47")).as_deref(), Some("v0.2.49"));
-        assert_eq!(pick(None).as_deref(), Some("v0.2.49"));
-        assert_eq!(
-            super::selection_after_removal(&[], Some("v0.2.47".into())),
-            None
-        );
     }
 
     /// An owner's Play works on a version not prepared yet: it prepares it (downloading

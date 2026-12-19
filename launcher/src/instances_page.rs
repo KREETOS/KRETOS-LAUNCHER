@@ -99,17 +99,6 @@ impl Launcher {
         }
     }
 
-    /// Keeps the selected instance on `tag`, or lets it follow the launcher's version.
-    pub(super) fn pin_version(&mut self, tag: Option<String>) {
-        let Some(id) = self.selected_instance().map(|i| i.id.clone()) else {
-            return;
-        };
-        match instances::edit(&id, |m| m.version = tag) {
-            Ok(_) => self.reload_instances(),
-            Err(e) => self.client_error = Some(e),
-        }
-    }
-
     pub(super) fn select_instance(&mut self, instance: &Instance) {
         // A native build's warning names the mods of the instance it was opened for.
         self.native_confirm = None;

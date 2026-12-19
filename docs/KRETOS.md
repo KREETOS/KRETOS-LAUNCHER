@@ -23,7 +23,7 @@ GitHub: https://github.com/KREETOS/KRETOS-LAUNCHER
 | Unified **Get mods & packs** panel (Mods / Resource packs / Data packs), auto-filtered and one-click install | `launcher/src/mods_page.rs`, `launcher/src/main.rs` |
 | **Data packs** tab on the full Mods page (Modrinth + world picker) | `launcher/src/mods_page.rs` |
 | Registry index accepts a native mod published as `.hmod` (upstream registry bug) | `crates/horizon-mods/src/index.rs` |
-| Java-only UI: Rust tab and Horizon instances hidden; no Rust versions installed | `launcher/src/glass_home.rs`, `launcher/src/frame.rs`, `launcher/src/instances_page.rs`, `launcher/src/main.rs` |
+| Java-only UI: Rust tab and Horizon instances hidden; Horizon **Versions** and **Patch notes** pages, version picker, update banners/buttons and launcher self-update UI removed; no Rust versions installed | `launcher/src/glass_home.rs`, `launcher/src/frame.rs`, `launcher/src/instances_page.rs`, `launcher/src/main.rs` |
 | KRETOS branding: blue accent, blue night scene, K logo in the UI and the Windows icon | `launcher/src/main.rs`, `launcher/src/scene.rs`, `crates/horizon-theme/src/{night,glass}.rs`, `launcher/build.rs` |
 | World backups before Play (last 5), Back up now / Open backups / Restore latest | `launcher/src/worlds.rs`, `launcher/src/main.rs`, `launcher/src/backend.rs` |
 | Update badge on Java Home with one-click Update all | `launcher/src/main.rs`, `launcher/src/mods_page.rs` |

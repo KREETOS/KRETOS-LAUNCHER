@@ -5,8 +5,9 @@
 //! research-lock.json, preparer sources and prepared resources) with the picked program in
 //! place of that version's own, as a native build is (`native_mods::install`).
 //!
-//! Nothing signed it: the Versions page says so. Its tag (`imported-<date>-<sha>`) is no
-//! release's, so no update replaces it, prunes it or moves the selection off it.
+//! Nothing signed it: it runs only with `--trust-unsigned` and is labelled as an imported
+//! build. Its tag (`imported-<date>-<sha>`) is no release's, so no update replaces it, prunes
+//! it or moves the selection off it.
 
 use crate::backend::{self, CLIENT};
 use crate::i18n::{tr, trf};
@@ -57,7 +58,7 @@ pub fn about(version: &str) -> Option<About> {
     })
 }
 
-/// A version Horizon published and signed: a release or a Nightly.
+/// A signed release or Nightly: one Horizon published and signed. An imported build is not.
 fn official(version: &str) -> bool {
     backend::is_game_tag(version) || crate::nightly::date_of(version).is_some()
 }

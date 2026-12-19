@@ -5,7 +5,7 @@
 //! nothing leaves the machine (an upload needs the telemetry consent).
 //!
 //! `horizon-launcher benchmark` measures the same things on purpose: several starts (the first is
-//! the cold one), page switching, repeated release list fetches, idle CPU.
+//! the cold one), page switching, scrolling a long list, idle CPU.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -204,7 +204,7 @@ pub enum Step {
     Wait,
     /// Show this page (an index into `Page::ALL`, wrapping).
     Go(usize),
-    /// Show the longest list (Versions) and scroll it on every frame while [`Bench::scrolling`].
+    /// Show the longest list (Mods) and scroll it on every frame while [`Bench::scrolling`].
     Scroll,
     Quit,
 }

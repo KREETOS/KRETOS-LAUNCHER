@@ -48,14 +48,12 @@ fn hover_fill(id: &SharedString, r: f32, from: f32, to: f32) -> gpui::AnyElement
 }
 
 /// The state dot before a row's second line (`Dot`): live green, amber for busy (the mockup
-/// pulses it) and for a warning, the accent's soft shade (given) for an update, white at 35 % for
-/// nothing yet.
+/// pulses it) and for a warning, white at 35 % for nothing yet.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Tone {
     Live,
     Busy,
     Warn,
-    Accent(u32),
     Off,
 }
 
@@ -63,27 +61,9 @@ pub fn dot(tone: Tone) -> Div {
     let c = match tone {
         Tone::Live => color(horizon_theme::glass::LIVE),
         Tone::Busy | Tone::Warn => color(horizon_theme::glass::WARN),
-        Tone::Accent(soft) => color(soft),
         Tone::Off => white(0.35),
     };
     div().flex_none().size(px(7.)).rounded_full().bg(c)
-}
-
-/// The progress bar (`Bar`): 4 px, white at 12 %, filled in the accent's soft shade.
-pub fn bar(value: f32, accent_soft: u32) -> Div {
-    div()
-        .h(px(4.))
-        .w_full()
-        .rounded_full()
-        .overflow_hidden()
-        .bg(white(fill::ACTIVE))
-        .child(
-            div()
-                .h_full()
-                .rounded_full()
-                .w(gpui::relative(value.clamp(0., 1.)))
-                .bg(color(accent_soft)),
-        )
 }
 
 /// A sidebar row (an instance, a server): `rounded-[12px] p-2`, white at 10 % when it is the one
@@ -265,38 +245,6 @@ pub fn popover(width: f32) -> Div {
         .p(px(6.))
         .flex()
         .flex_col()
-}
-
-/// Text on a white button (`SOLID`): `#100a1f`, medium.
-pub fn solid(
-    id: impl Into<SharedString>,
-    label: impl Into<SharedString>,
-    h: f32,
-    size: f32,
-    t: &Theme,
-) -> Stateful<Div> {
-    let id = id.into();
-    keyboard(
-        div()
-            .id(id)
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .gap(px(8.))
-            .h(px(h))
-            .px(px(16.))
-            .rounded(px(radius::CONTROL))
-            .bg(gpui::white())
-            .cursor_pointer()
-            .hover(|s| s.opacity(0.9))
-            .font_family(horizon_theme::glass::FONT)
-            .text_size(px(size))
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(color(horizon_theme::glass::ON_LIGHT))
-            .child(label.into()),
-        t,
-    )
 }
 
 /// Horizon's mark on its dark tile (`MarkTile`): the mark 64 % of the tile, round at 26 %; the

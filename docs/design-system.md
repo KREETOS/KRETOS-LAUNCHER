@@ -20,8 +20,8 @@ almost nothing but type. What we take from it is its restraint rather than its c
    (medium weight, -2 % tracking) carries the hierarchy, so there is no need for boxes, icons or
    colour to say what matters. Instrument Serif is gone.
 2. **Lists, not cards.** Content is a numbered list: a small mono index on the left (`01`,
-   `02`…), the name large, a mono detail on the right, and a 1 px rule between rows. Versions,
-   settings, worlds, servers, release notes and the parity table are all this one component.
+   `02`…), the name large, a mono detail on the right, and a 1 px rule between rows. Settings,
+   worlds, servers and the parity table are all this one component.
 3. **One accent, used once.** Neutrals do the work. The violet marks the single main action on a
    screen (Play, Download), focus, links and progress; selection is shown in ink, not in colour.
 4. **Space instead of borders.** Generous margins (64 px on wide screens, 16 px on phones), no
@@ -136,11 +136,10 @@ Geist (400, 500, 600) and Geist Mono (400), bundled under the SIL Open Font Lice
 
 - **Launcher** (`launcher/`): moving to the Night look below, screen by screen; screens not rebuilt
   yet draw the Blocks parts in the night's colours (`Night::blocks`). A top bar (wordmark, the pages as
-  tabs, the account chip, Settings), a sidebar (the instances, the hosted servers, the launcher's
-  own version and channel at its foot), and the page over a stone texture. Home opens on a pixel
-  landscape banner with the hero, the version picker and Play; Mods holds the mod, resource pack
-  and modpack tabs; Versions and Patch notes are lists of panels; Settings is
-  grouped panels of rows. Dark by default, Light or System in Settings (Appearance).
+  tabs, the account chip, Settings), a sidebar (the instances, the hosted servers and the links
+  at its foot), and the page over a stone texture. Home opens on a pixel landscape banner with
+  the hero and Play; Mods holds the mod, resource pack and modpack tabs; Settings is grouped
+  panels of rows. Dark by default, Light or System in Settings (Appearance).
 - **Website** (horizon-rust/horizon-site): the Blocks look below. The same page structure as before (what it
   is, screenshots, parity, launcher, patch notes, community), headings in Pixelify Sans, lists as
   stacks of panels, the stone texture behind the page and Horizon's pixel landscape (a dawn or a
@@ -263,9 +262,8 @@ Light); `tokens.css` carries them as `--night-*`. The game's menus don't use it.
   eased in. A row's second line is its state, after a small square in the state's colour.
 - **Home** (`launcher/src/home.rs`): the selected instance's name in the display cut over the bare
   sky, a caption above it naming what it plays and its state (the same square), and when it was
-  played below. Play is the main action (`night::PLAY` tall, cut in one step); the version picker
-  is a raised control of the same height; Mods and Folder are quiet buttons. A Horizon instance
-  gets a plate on the right: a release's notes in one line (not a Nightly's) and Join a friend.
+  played below. Play is the main action (`night::PLAY` tall, cut in one step); Mods and Folder
+  are quiet buttons. A plate on the right joins a friend with their invite code.
   While it gets ready, Play names it ("Getting ready… 34%") beside Cancel, and below sit the
   bar, what is happening with the time left, and the steps (game files, Java, sounds, prepare,
   play), the current one lit, those done ticked: steps, never the log

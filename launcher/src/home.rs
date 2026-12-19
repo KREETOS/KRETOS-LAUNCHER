@@ -1,22 +1,15 @@
 //! Home in the night look (docs/design-system.md, "Night"): the selected instance's name over the
-//! sky with what it plays and whether it is ready, Play and the actions beside it, and a card with
-//! what's new and joining a friend.
+//! sky with what it plays and whether it is ready, Play and the actions beside it, and a card
+//! joining a friend.
 use super::*;
 use crate::plate::alpha;
 use crate::shell::{action, c, label, Action};
 use theme::night;
 
 impl Launcher {
-    /// The focal point: what will start and its state, the instance's name, when it was played,
-    /// and an update when one waits. No `tag`: a Java instance's Minecraft (`game` then names its
-    /// loader too).
-    pub(super) fn hero(
-        &mut self,
-        tag: &str,
-        game: &str,
-        prepared: bool,
-        cx: &mut Context<Self>,
-    ) -> Div {
+    /// The focal point: what will start and its state, and the instance's name and when it was
+    /// played. `game`: a Java instance's Minecraft version and loader.
+    pub(super) fn hero(&mut self, game: &str, prepared: bool, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
         let n = t.night;
         let icon = self
@@ -24,23 +17,8 @@ impl Launcher {
             .cloned()
             .map(|i| self.instance_icon(&i, 56.));
         let instance = self.selected_instance();
-        let name = instance.map_or(
-            if tag.is_empty() {
-                "Minecraft"
-            } else {
-                "Horizon"
-            },
-            |i| i.name.as_str(),
-        );
+        let name = instance.map_or("Minecraft", |i| i.name.as_str());
         let mut what = vec![format!("Minecraft: Java Edition {game}")];
-        if !tag.is_empty() {
-            what.push(format!(
-                "Horizon {}",
-                horizon_launcher::nightly::label(tag)
-                    .or_else(|| horizon_launcher::build_import::label(tag))
-                    .unwrap_or_else(|| tag.trim_start_matches('v').to_string())
-            ));
-        }
         what.push(tr(if prepared { "Ready" } else { "Needs preparing" }).to_string());
         // The exact count, a link to the page with its history and peaks.
         let ink = c(n.ink);
@@ -121,42 +99,6 @@ impl Launcher {
             .children(instance.map(|i| {
                 shell::text(night::UI, c(n.ink_soft)).child(instances_page::played_line(i))
             }));
-        // A Java instance (no Horizon tag) isn't offered Horizon's updates.
-        if let Some(release) = self.updates.horizon.as_ref().filter(|_| !tag.is_empty()) {
-            let installing = self.installing.as_ref().filter(|(t, _)| *t == release.tag);
-            let line = shell::text(night::CAPTION, c(n.muted))
-                .flex()
-                .items_center()
-                .gap(px(8.))
-                .child(div().size(px(6.)).bg(c(n.accent_hi)))
-                .child(trf(
-                    "{version} available",
-                    &[("version", update_name(release))],
-                ));
-            hero = hero.child(match installing {
-                Some((_, p)) => line
-                    .child(
-                        div()
-                            .w(px(120.))
-                            .flex()
-                            .child(progress_bar(Some(self.bar), &t)),
-                    )
-                    .child(format!("{:.0}%", p * 100.)),
-                None => line.child(
-                    div()
-                        .id("install-update")
-                        .text_color(c(n.accent_hi))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .cursor_pointer()
-                        .hover(|s| s.opacity(0.8))
-                        .child(tr("Install"))
-                        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                            this.install_update();
-                            cx.notify();
-                        })),
-                ),
-            });
-        }
         // Players who answered the first-run question before the ping existed read about it
         // once here.
         if !self.settings.ping_notice_seen && !self.collection.consent.needs_asking() {
@@ -198,9 +140,9 @@ impl Launcher {
         hero
     }
 
-    /// Play, then what else the instance offers: its version (Horizon), its mods, its folder.
+    /// Play, then what else the instance offers: its mods and its folder.
     /// `ready`: prepared, or a Java instance (its game comes with Play).
-    pub(super) fn home_actions(&self, ready: bool, java: bool, cx: &mut Context<Self>) -> Div {
+    pub(super) fn home_actions(&self, ready: bool, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
         let running = self.client.is_some() || self.starting_client.is_some();
         if self.preparing {
@@ -247,14 +189,12 @@ impl Launcher {
             PlayPress::Nothing => play = disabled(play),
             PlayPress::Play => {
                 play = play.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.picker_open = false;
                     this.play();
                     cx.notify();
                 }))
             }
             PlayPress::PrepareThenPlay => {
                 play = play.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.picker_open = false;
                     this.play_when_prepared = this.selected().cloned();
                     this.prepare(backend::MinecraftFrom::Install);
                     cx.notify();
@@ -268,8 +208,6 @@ impl Launcher {
             .items_center()
             .gap(px(10.))
             .child(play)
-            // Horizon's versions don't apply to a Java instance.
-            .children((!java).then(|| self.picker(cx)))
             .child(
                 action("home-mods", Action::Quiet, &t)
                     .child(label(tr("Mods").to_string()))
@@ -288,61 +226,24 @@ impl Launcher {
             }))
     }
 
-    /// The card beside the hero, for a Horizon version: a line from a release's notes, and
-    /// joining a friend with their invite code.
+    /// The card beside the hero: joining a friend with their invite code.
     pub(super) fn home_card(&self, tag: &str, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
         let n = t.night;
-        let summary = match &self.releases {
-            Load::Ready(list) => list
-                .iter()
-                .find(|r| r.tag == tag)
-                // A Nightly's notes name its build, nothing a player reads for.
-                .filter(|r| r.nightly.is_none())
-                .and_then(|r| backend::notes_summary(&r.body)),
-            _ => None,
-        };
         let heading = |s: &str| {
             shell::text(night::CAPTION, c(n.muted))
                 .relative()
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(tr(s).to_string())
         };
-        let mut card = crate::plate::plate(&n)
+        crate::plate::plate(&n)
             .flex()
             .flex_none()
             .flex_col()
             .gap(px(8.))
             .w(px(360.))
-            .p(px(20.));
-        if let Some(line) = summary {
-            card = card
-                .child(heading("What's new"))
-                .child(
-                    shell::text(night::UI, c(n.ink))
-                        .relative()
-                        .font_weight(FontWeight::BOLD)
-                        .child(
-                            horizon_launcher::nightly::label(tag)
-                                .or_else(|| horizon_launcher::build_import::label(tag))
-                                .unwrap_or_else(|| tag.trim_start_matches('v').to_string()),
-                        ),
-                )
-                .child(
-                    shell::text(night::CAPTION, c(n.ink_soft))
-                        .relative()
-                        .line_clamp(3)
-                        .child(line),
-                )
-                .child(
-                    div()
-                        .relative()
-                        .my(px(8.))
-                        .h(px(1.))
-                        .bg(alpha(n.stroke, n.rule_alpha)),
-                );
-        }
-        card.child(heading("Join a friend"))
+            .p(px(20.))
+            .child(heading("Join a friend"))
             .child(self.friend_box(self.can_start(tag), cx))
     }
 
