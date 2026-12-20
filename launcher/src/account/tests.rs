@@ -599,6 +599,33 @@ fn the_developer_option_plays_offline_names_without_an_owner() {
 }
 
 #[test]
+fn offline_launch_players_use_the_offline_uuid_and_legacy_type() {
+    let store = MemoryStore::default();
+    // Nobody chose a name: the game's own "Player".
+    let accounts = Accounts::default();
+    let player = offline_java_player(&accounts);
+    assert!(player.offline && !player.ely);
+    assert_eq!(player.name, "Player");
+    assert_eq!(player.token, "0");
+    assert_eq!(player.xuid, "");
+    assert_eq!(
+        player.uuid,
+        horizon_protocol::crypto::uuid_string(horizon_protocol::crypto::offline_uuid("Player"))
+    );
+    // A chosen offline name drives both the name and its UUID.
+    let mut accounts = Accounts::default();
+    accounts
+        .play_as_with(&store, Player::Offline("Builder_1".into()), true)
+        .unwrap();
+    let player = offline_java_player(&accounts);
+    assert_eq!(player.name, "Builder_1");
+    assert_eq!(
+        player.uuid,
+        horizon_protocol::crypto::uuid_string(horizon_protocol::crypto::offline_uuid("Builder_1"))
+    );
+}
+
+#[test]
 fn refusals_have_messages() {
     let tokens = || MsTokens {
         access: "ms-access-1".into(),

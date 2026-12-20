@@ -1612,8 +1612,10 @@ fn execute(command: Cmd, as_json: bool) -> Result<(), String> {
                     let list = server_list::List::load(&instance.home);
                     server_list::find(&list, &server).map_or(server, |(_, s)| s.ip)
                 });
-                let mut cmd =
-                    backend::java_game(&instance, server.as_deref(), &|line| eprintln!("{line}"))?;
+                let offline = backend::Settings::load().dev_offline;
+                let mut cmd = backend::java_game(&instance, server.as_deref(), offline, &|line| {
+                    eprintln!("{line}")
+                })?;
                 if let Some(e) = account::take_unsaved() {
                     eprintln!("{e}");
                 }

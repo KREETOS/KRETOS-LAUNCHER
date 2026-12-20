@@ -265,11 +265,7 @@ impl Launcher {
                 return;
             }
         };
-        if let Err(e) = instances::select(&made.id) {
-            self.install_play.status = Some(e);
-            cx.notify();
-            return;
-        }
+        self.select_instance(&made);
         self.install_play.status = None;
         self.reload_instances();
         self.play();

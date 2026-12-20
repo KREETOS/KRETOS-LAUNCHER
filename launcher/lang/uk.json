@@ -940,5 +940,7 @@
   "Paste a friend's invite code": "Вставте код запрошення друга",
   "{count} on the official SMP": "{count} на офіційному SMP",
   "Accounts, appearance, and the launcher's folders.": "Облікові записи, вигляд і теки лаунчера.",
-  "The wordmark, while the launcher starts.": "Логотип, поки лаунчер запускається."
+  "The wordmark, while the launcher starts.": "Логотип, поки лаунчер запускається.",
+  "Minecraft {version} is not downloaded yet. Sign in with Ely.by or Microsoft to download it.": "Minecraft {version} ще не завантажено. Увійдіть через Ely.by або Microsoft, щоб завантажити його.",
+  "The {loader} profile for Minecraft {version} is not installed yet. Sign in with Ely.by or Microsoft to download it.": "Профіль {loader} для Minecraft {version} ще не встановлено. Увійдіть через Ely.by або Microsoft, щоб завантажити його."
 }

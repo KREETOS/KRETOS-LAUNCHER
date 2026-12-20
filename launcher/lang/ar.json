@@ -940,5 +940,7 @@
   "Paste a friend's invite code": "الصق رمز دعوة صديقك",
   "{count} on the official SMP": "{count} على SMP الرسمي",
   "Accounts, appearance, and the launcher's folders.": "الحسابات والمظهر ومجلدات المشغّل.",
-  "The wordmark, while the launcher starts.": "الشعار النصي عند بدء تشغيل المشغّل."
+  "The wordmark, while the launcher starts.": "الشعار النصي عند بدء تشغيل المشغّل.",
+  "Minecraft {version} is not downloaded yet. Sign in with Ely.by or Microsoft to download it.": "لم يتم تنزيل Minecraft {version} بعد. سجّل الدخول عبر Ely.by أو Microsoft لتنزيله.",
+  "The {loader} profile for Minecraft {version} is not installed yet. Sign in with Ely.by or Microsoft to download it.": "لم يتم تثبيت ملف {loader} الخاص بـ Minecraft {version} بعد. سجّل الدخول عبر Ely.by أو Microsoft لتنزيله."
 }

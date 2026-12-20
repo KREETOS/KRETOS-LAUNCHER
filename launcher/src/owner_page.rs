@@ -5,13 +5,16 @@
 use super::*;
 
 impl Launcher {
-    /// Whether the screen covers the window: no owner, and either Play was refused or the player
-    /// hasn't read it yet. The data question comes first.
+    /// Whether the screen covers the window: Play refused or a sign-in was asked for it, or no
+    /// owner and the notice hasn't been read yet. The data question comes first; the first-run
+    /// wizard asks for an account on its own step, so the automatic notice waits while it is open.
     pub(crate) fn asking_owner(&self) -> bool {
-        (self.owner_shown() == Some(false) || sign_in_preview())
-            && (self.owner_screen_open || !self.settings.owner_notice_seen || sign_in_preview())
-            && !self.asking_consent()
-            && self.opening.is_none()
+        let preview = sign_in_preview();
+        let asked = self.owner_screen_open || preview;
+        let automatic = self.owner_shown() == Some(false)
+            && !self.settings.owner_notice_seen
+            && !self.wizard.open;
+        (asked || automatic) && !self.asking_consent() && self.opening.is_none()
     }
 
     /// `owner` as the window shows it: the developer option that lets offline names play without
@@ -35,9 +38,19 @@ impl Launcher {
         self.submit_ely();
     }
 
+    /// Plays offline without an account: turns on offline play and closes the sign-in screen.
+    pub(crate) fn play_offline(&mut self, cx: &mut Context<Self>) {
+        self.settings.dev_offline = true;
+        self.settings.owner_notice_seen = true;
+        self.save_settings();
+        self.close_owner_screen();
+        cx.notify();
+    }
+
     /// Closes it; it comes back with the next refused Play.
     fn close_owner_screen(&mut self) {
         self.cancel_sign_in();
+        self.ely.active = false;
         self.owner_screen_open = false;
         if !self.settings.owner_notice_seen {
             self.settings.owner_notice_seen = true;
@@ -48,7 +61,6 @@ impl Launcher {
     pub(crate) fn owner_screen(&mut self, cx: &mut Context<Self>) -> Stateful<Div> {
         let t = self.theme;
         let n = t.night;
-        let configured = account::client_id().is_some();
         let ely = self.ely.active;
         // The screenshot preview shows a code without asking Microsoft for one.
         let state = match &self.sign_in_state {
@@ -69,9 +81,18 @@ impl Launcher {
         let chooser = div()
             .relative()
             .flex()
+            .flex_wrap()
             .items_center()
             .gap(px(10.))
             .mt(px(12.))
+            .child(
+                shell::action("owner-ely", shell::Action::Raised, &t)
+                    .child(shell::label(tr("Ely.by account").to_string()))
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.ely_sign_in_to_play();
+                        cx.notify();
+                    })),
+            )
             .child(
                 shell::action("owner-microsoft", shell::Action::Raised, &t)
                     .child(shell::label(tr("Microsoft account").to_string()))
@@ -82,13 +103,21 @@ impl Launcher {
                     })),
             )
             .child(
-                shell::action("owner-ely", shell::Action::Raised, &t)
-                    .child(shell::label(tr("Ely.by account").to_string()))
+                shell::action("owner-offline", shell::Action::Quiet, &t)
+                    .child(shell::label(tr("Play offline").to_string()))
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.ely_sign_in_to_play();
-                        cx.notify();
+                        this.play_offline(cx);
                     })),
             );
+        let flow_active = matches!(
+            self.sign_in_state,
+            Some(
+                SignInState::Starting
+                    | SignInState::Browser(_)
+                    | SignInState::Code(_)
+                    | SignInState::Working(_)
+            )
+        );
         let mut body = div()
             .relative()
             .flex()
@@ -115,8 +144,10 @@ impl Launcher {
             .child(line(
                 "Your worlds, offline names and settings stay where they are.",
                 n.muted,
-            ))
-            .child(chooser);
+            ));
+        if !flow_active {
+            body = body.child(chooser);
+        }
         let raised = || {
             div()
                 .relative()
@@ -192,17 +223,7 @@ impl Launcher {
                         .on_click(move |_, _, cx| cx.open_url(&uri)),
                 )
             }
-            Shown::Starting(_) => None,
-            _ if ely => None,
-            _ if !configured => None,
-            _ => Some(
-                microsoft::sign_in_button("owner-sign-in", &t).on_click(cx.listener(
-                    |this, _: &ClickEvent, _, cx| {
-                        this.sign_in_to_play();
-                        cx.notify();
-                    },
-                )),
-            ),
+            _ => None,
         };
         let waiting = (!ely && matches!(state, Shown::Code(..))).then(|| {
             shell::text(theme::night::CAPTION, shell::c(n.muted))
@@ -239,7 +260,7 @@ impl Launcher {
         .max_w_full()
         .p(px(32.))
         .child(body)
-        .children(ely.then(|| self.ely_form(cx)))
+        .children((ely && flow_active).then(|| self.ely_form(cx)))
         .child(answers)
         .children(waiting);
         // The sky stays behind, dimmed: the sheet is over the launcher, not instead of it.

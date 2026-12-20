@@ -17,6 +17,8 @@ use std::process::Command;
 /// Who plays: the account's name, UUID, Minecraft access token and Xbox user id.
 pub struct Player {
     pub ely: bool,
+    /// An offline launch without an account (no token, offline UUID, legacy user type).
+    pub offline: bool,
     pub name: String,
     pub uuid: String,
     pub token: String,
@@ -378,7 +380,17 @@ pub fn command(version: &Value, launch: &Launch) -> Result<Command, String> {
         ("auth_session", format!("token:{}:{}", p.token, p.uuid)),
         ("auth_xuid", p.xuid.clone()),
         ("clientid", String::new()),
-        ("user_type", if p.ely { "mojang" } else { "msa" }.into()),
+        (
+            "user_type",
+            if p.offline {
+                "legacy"
+            } else if p.ely {
+                "mojang"
+            } else {
+                "msa"
+            }
+            .into(),
+        ),
         ("user_properties", "{}".into()),
         ("version_name", id.to_string()),
         (

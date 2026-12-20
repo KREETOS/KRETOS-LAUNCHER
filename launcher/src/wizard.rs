@@ -32,6 +32,13 @@ impl Launcher {
         self.wizard.step = Step::Version;
     }
 
+    /// Moves the wizard past the account step once a sign-in finishes.
+    pub(super) fn wizard_signed_in(&mut self) {
+        if self.wizard.open && self.wizard.step == Step::Account {
+            self.wizard.step = Step::Ready;
+        }
+    }
+
     /// The first-run overlay, shown only before any Java instance exists.
     pub(super) fn wizard_page(&mut self, cx: &mut Context<Self>) -> Stateful<Div> {
         self.fetch_install_versions(cx);
@@ -116,30 +123,47 @@ impl Launcher {
                     ),
                 )
                 .child(
-                    div().flex().flex_wrap().gap(px(8.)).child(
-                        button("wizard-sign-in", "Sign in", Kind::Primary, &t).on_click(
-                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(px(8.))
+                        .child(
+                            button(
+                                "wizard-ely",
+                                tr("Sign in with Ely.by"),
+                                Kind::Primary,
+                                &t,
+                            )
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.ely_sign_in_to_play();
+                                cx.notify();
+                            })),
+                        )
+                        .child(
+                            button(
+                                "wizard-microsoft",
+                                tr("Sign in with Microsoft"),
+                                Kind::Secondary,
+                                &t,
+                            )
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                 this.sign_in_to_play();
                                 cx.notify();
-                            }),
-                        ),
-                    ).child(
-                        button("wizard-signed-in", "I'm signed in", Kind::Secondary, &t).on_click(
-                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                            })),
+                        )
+                        .child(
+                            button(
+                                "wizard-offline",
+                                tr("Play offline"),
+                                Kind::Ghost,
+                                &t,
+                            )
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.play_offline(cx);
                                 this.wizard.step = Step::Ready;
                                 cx.notify();
-                            }),
+                            })),
                         ),
-                    ).child(
-                        button("wizard-offline", "Continue offline", Kind::Ghost, &t).on_click(
-                            cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.settings.dev_offline = true;
-                                this.save_settings();
-                                this.wizard.step = Step::Ready;
-                                cx.notify();
-                            }),
-                        ),
-                    ),
                 )
                 .child(
                     button("wizard-back", "Back", Kind::Ghost, &t).on_click(cx.listener(

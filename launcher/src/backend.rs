@@ -1489,6 +1489,7 @@ pub fn download_version_for_owner(
 pub fn java_game(
     instance: &crate::instances::Instance,
     server: Option<&str>,
+    offline_without_owner: bool,
     log: &dyn Fn(String),
 ) -> Result<Command, String> {
     let game = instance.java.as_ref().ok_or_else(|| {
@@ -1509,6 +1510,12 @@ pub fn java_game(
     };
     let marker = downloaded(&game.minecraft)?;
     if !marker.is_file() {
+        if offline_without_owner {
+            return Err(crate::i18n::trf(
+                "Minecraft {version} is not downloaded yet. Sign in with Ely.by or Microsoft to download it.",
+                &[("version", &game.minecraft)],
+            ));
+        }
         let listed = crate::minecraft_versions::load()?;
         let version = listed.find(&game.minecraft)?;
         download_version_for_owner(&version.id, &version.sha1, log)?;
@@ -1519,6 +1526,15 @@ pub fn java_game(
         start = loader.kind.profile_id(&loader.version, &game.minecraft);
         let marker = downloaded(&start)?;
         if !marker.is_file() {
+            if offline_without_owner {
+                return Err(crate::i18n::trf(
+                    "The {loader} profile for Minecraft {version} is not installed yet. Sign in with Ely.by or Microsoft to download it.",
+                    &[
+                        ("loader", loader.kind.name()),
+                        ("version", &game.minecraft),
+                    ],
+                ));
+            }
             start = crate::loaders::install(loader, &game.minecraft, &minecraft, &get_bytes, log)?;
             fs::write(downloaded(&start)?, "").map_err(|e| e.to_string())?;
         }
@@ -1544,7 +1560,7 @@ pub fn java_game(
     };
     // Installing missing files can renew an Ely token. Obtain the game's session
     // after all downloads, so the command cannot retain a token that was replaced.
-    let player = account::java_player()?;
+    let player = account::java_player_for(offline_without_owner)?;
     let mut jvm_args: Vec<String> = game.jvm_args.split_whitespace().map(String::from).collect();
     if player.ely {
         jvm_args.push(account::ely::java_agent(

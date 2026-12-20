@@ -940,5 +940,7 @@
   "Paste a friend's invite code": "Pega el código de invitación de un amigo",
   "{count} on the official SMP": "{count} en el SMP oficial",
   "Accounts, appearance, and the launcher's folders.": "Cuentas, apariencia y las carpetas del lanzador.",
-  "The wordmark, while the launcher starts.": "El logotipo mientras el lanzador se inicia."
+  "The wordmark, while the launcher starts.": "El logotipo mientras el lanzador se inicia.",
+  "Minecraft {version} is not downloaded yet. Sign in with Ely.by or Microsoft to download it.": "Minecraft {version} aún no está descargado. Inicia sesión con Ely.by o Microsoft para descargarlo.",
+  "The {loader} profile for Minecraft {version} is not installed yet. Sign in with Ely.by or Microsoft to download it.": "El perfil {loader} de Minecraft {version} aún no está instalado. Inicia sesión con Ely.by o Microsoft para descargarlo."
 }

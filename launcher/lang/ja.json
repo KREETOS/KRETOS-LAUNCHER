@@ -940,5 +940,7 @@
   "Paste a friend's invite code": "フレンドの招待コードを貼り付け",
   "{count} on the official SMP": "公式SMPに{count}人",
   "Accounts, appearance, and the launcher's folders.": "アカウント、外観、ランチャーのフォルダー。",
-  "The wordmark, while the launcher starts.": "ランチャー起動中に表示されるロゴ。"
+  "The wordmark, while the launcher starts.": "ランチャー起動中に表示されるロゴ。",
+  "Minecraft {version} is not downloaded yet. Sign in with Ely.by or Microsoft to download it.": "Minecraft {version} はまだダウンロードされていません。ダウンロードするには Ely.by または Microsoft でサインインしてください。",
+  "The {loader} profile for Minecraft {version} is not installed yet. Sign in with Ely.by or Microsoft to download it.": "Minecraft {version} の {loader} プロファイルはまだインストールされていません。ダウンロードするには Ely.by または Microsoft でサインインしてください。"
 }

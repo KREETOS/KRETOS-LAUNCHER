@@ -12,7 +12,7 @@ GitHub: https://github.com/KREETOS/KRETOS-LAUNCHER
 | Change | Files |
 | --- | --- |
 | Public sign-in IDs bundled, so both providers work in a source build | `launcher/src/account.rs`, `launcher/src/account/ely/oauth.rs` |
-| Sign-in gate shows a Microsoft / Ely.by provider chooser | `launcher/src/owner_page.rs` |
+| First-run sign-in and the sign-in gate offer **Ely.by**, **Microsoft** or **Offline** (offline turns on offline play for existing files, no owner account needed) | `launcher/src/owner_page.rs`, `launcher/src/wizard.rs`, `launcher/src/account.rs`, `launcher/src/backend.rs`, `launcher/src/java_launch.rs` |
 | Settings has a visible **Local offline play** toggle (offline names with existing files) | `launcher/src/dev_options.rs` |
 | Legacy-style **Install and play** panel: account, version and loader picker with one button | `launcher/src/install_play.rs`, `launcher/src/main.rs` |
 | Recent installed versions as chips; new Minecraft release notice on startup | `launcher/src/install_play.rs`, `launcher/src/backend.rs`, `launcher/src/main.rs` |
@@ -27,7 +27,7 @@ GitHub: https://github.com/KREETOS/KRETOS-LAUNCHER
 | KRETOS branding: blue accent, blue night scene, K logo in the UI and the Windows icon, **Horizon official server removed**, all visible Horizon names replaced by KRETOS, launcher exe/data/install folders named KRETOS (`kretos-launcher.exe`, `%APPDATA%\KRETOS LAUNCHER`, `%APPDATA%\KRETOS`, `%LOCALAPPDATA%\Programs\KRETOS LAUNCHER`), old folders migrated on first start | `launcher/src/main.rs`, `launcher/src/scene.rs`, `launcher/src/multiplayer_page.rs`, `launcher/src/backend.rs`, `launcher/src/installer.rs`, `crates/horizon-theme/src/{night,glass}.rs`, `launcher/build.rs` |
 | World backups before Play (last 5), Back up now / Open backups / Restore latest | `launcher/src/worlds.rs`, `launcher/src/main.rs`, `launcher/src/backend.rs` |
 | Update badge on Java Home with one-click Update all | `launcher/src/main.rs`, `launcher/src/mods_page.rs` |
-| First-run setup wizard (version → account → instance), replayable from Settings | `launcher/src/wizard.rs`, `launcher/src/main.rs` |
+| First-run setup wizard (version → Ely.by/Microsoft/Offline account → instance), replayable from Settings | `launcher/src/wizard.rs`, `launcher/src/main.rs` |
 | Crash assistant: plain reason + fix button from `latest.log` / crash report | `launcher/src/main.rs` |
 | Launcher never self-updates (protects local patches) | `launcher/src/backend.rs` |
 | `version list` / `version download <id>` CLI, with SHA-1 checks and authorization gate | `launcher/src/cli.rs`, `launcher/src/minecraft_versions.rs` |

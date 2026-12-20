@@ -2379,6 +2379,46 @@ pub fn java_player() -> Result<crate::java_launch::Player, String> {
     player
 }
 
+/// The Java player for a launch: a signed-in account that can play when there is one, else an
+/// offline player when the offline choice is on (no token, offline UUID, legacy user type).
+pub fn java_player_for(offline_without_owner: bool) -> Result<crate::java_launch::Player, String> {
+    if offline_without_owner {
+        let accounts = Accounts::load();
+        if !accounts.can_play(store()) {
+            return Ok(offline_java_player(&accounts));
+        }
+        return java_player().or_else(|_| Ok(offline_java_player(&accounts)));
+    }
+    java_player()
+}
+
+/// A player for offline Minecraft: the selected offline name, the signed-in account's name when
+/// one is selected but cannot play, else "Player".
+fn offline_java_player(accounts: &Accounts) -> crate::java_launch::Player {
+    let candidate = match accounts.player() {
+        Player::Offline(name) => name,
+        Player::Microsoft(uuid) => accounts
+            .find(&uuid)
+            .map(|a| a.name.clone())
+            .unwrap_or_else(|| "Player".into()),
+        Player::GameName => "Player".into(),
+    };
+    let name = if valid_offline_name(&candidate) {
+        candidate
+    } else {
+        "Player".into()
+    };
+    let uuid = horizon_protocol::crypto::uuid_string(horizon_protocol::crypto::offline_uuid(&name));
+    crate::java_launch::Player {
+        ely: false,
+        offline: true,
+        name,
+        uuid,
+        token: "0".into(),
+        xuid: String::new(),
+    }
+}
+
 fn java_player_with(
     ep: &Endpoints,
     client_id: Option<&str>,
@@ -2391,6 +2431,7 @@ fn java_player_with(
         let (account, secrets) = pass.session.ok_or_else(|| NoOwner::default().to_string())?;
         return Ok(crate::java_launch::Player {
             ely: true,
+            offline: false,
             uuid: account.profile_uuid().to_owned(),
             name: account.name,
             token: secrets.minecraft_token,
@@ -2411,6 +2452,7 @@ fn java_player_with(
         .ok_or_else(|| NoOwner::default().to_string())?;
     Ok(crate::java_launch::Player {
         ely: false,
+        offline: false,
         name: account.name,
         uuid: account.uuid,
         token: secrets.minecraft_token,

@@ -940,5 +940,7 @@
   "Paste a friend's invite code": "Bir arkadaşının davet kodunu yapıştır",
   "{count} on the official SMP": "Resmi SMP'de {count} kişi",
   "Accounts, appearance, and the launcher's folders.": "Hesaplar, görünüm ve başlatıcının klasörleri.",
-  "The wordmark, while the launcher starts.": "Başlatıcı açılırken logo."
+  "The wordmark, while the launcher starts.": "Başlatıcı açılırken logo.",
+  "Minecraft {version} is not downloaded yet. Sign in with Ely.by or Microsoft to download it.": "Minecraft {version} henüz indirilmedi. İndirmek için Ely.by veya Microsoft ile giriş yapın.",
+  "The {loader} profile for Minecraft {version} is not installed yet. Sign in with Ely.by or Microsoft to download it.": "Minecraft {version} için {loader} profili henüz kurulmadı. İndirmek için Ely.by veya Microsoft ile giriş yapın."
 }

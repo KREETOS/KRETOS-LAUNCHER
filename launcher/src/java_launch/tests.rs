@@ -20,6 +20,7 @@ fn under(base: &Path, rel: &str) -> PathBuf {
 fn player() -> Player {
     Player {
         ely: false,
+        offline: false,
         name: "Notch".into(),
         uuid: "069a79f444e94726a5befca90e38aaf5".into(),
         token: "mc-token".into(),
@@ -65,6 +66,49 @@ fn ely_java_sessions_use_yggdrasil_and_keep_agent_paths_with_spaces_intact() {
     assert!(arguments.windows(2).any(|a| a == ["--userType", "mojang"]));
     assert!(arguments.contains(&agent));
     assert!(!format!("{p:?}").contains("mc-token"));
+}
+
+#[test]
+fn offline_launches_use_a_legacy_session_and_offline_uuid() {
+    let dir = scratch("offline-legacy");
+    let (mc, game, natives) = (dir.join("mc"), dir.join("game"), dir.join("natives"));
+    let java = dir.join("java");
+    let p = Player {
+        ely: false,
+        offline: true,
+        name: "Builder_1".into(),
+        uuid: "0123456789abcdef0123456789abcdef".into(),
+        token: "0".into(),
+        xuid: String::new(),
+    };
+    let extra = Vec::new();
+    let command = command(
+        &modern(),
+        &Launch {
+            minecraft: &mc,
+            game_dir: &game,
+            natives: &natives,
+            java: &java,
+            memory_mb: 2048,
+            jvm_args: &extra,
+            player: &p,
+            os: "windows",
+            window: None,
+            server: None,
+        },
+    )
+    .unwrap();
+    let a = args(&command);
+    let at = |s: &str| {
+        a.iter()
+            .position(|x| x == s)
+            .unwrap_or_else(|| panic!("no {s} in {a:?}"))
+    };
+    assert_eq!(a[at("--username") + 1], "Builder_1");
+    assert_eq!(a[at("--uuid") + 1], "0123456789abcdef0123456789abcdef");
+    assert_eq!(a[at("--accessToken") + 1], "0");
+    assert_eq!(a[at("--userType") + 1], "legacy");
+    assert_eq!(a[at("--xuid") + 1], "");
 }
 
 fn modern() -> Value {

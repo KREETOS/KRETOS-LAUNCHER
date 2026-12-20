@@ -64,6 +64,7 @@ impl Launcher {
             body = body.child(button("ely-cancel", "Cancel", Kind::Ghost, &t).on_click(
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.cancel_sign_in();
+                    this.ely.active = false;
                     cx.notify();
                 }),
             ));

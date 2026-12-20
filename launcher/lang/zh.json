@@ -940,5 +940,7 @@
   "Paste a friend's invite code": "粘贴好友的邀请码",
   "{count} on the official SMP": "官方 SMP 上有 {count} 人",
   "Accounts, appearance, and the launcher's folders.": "账户、外观和启动器的文件夹。",
-  "The wordmark, while the launcher starts.": "启动器启动时显示的标志。"
+  "The wordmark, while the launcher starts.": "启动器启动时显示的标志。",
+  "Minecraft {version} is not downloaded yet. Sign in with Ely.by or Microsoft to download it.": "Minecraft {version} 尚未下载。请使用 Ely.by 或 Microsoft 登录以下载它。",
+  "The {loader} profile for Minecraft {version} is not installed yet. Sign in with Ely.by or Microsoft to download it.": "Minecraft {version} 的 {loader} 配置尚未安装。请使用 Ely.by 或 Microsoft 登录以下载它。"
 }

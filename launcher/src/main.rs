@@ -1201,6 +1201,12 @@ impl Launcher {
                     cx.open_url(url);
                 }
                 if let SignInState::Done(Ok(ref account)) = state {
+                    self.ely.active = false;
+                    // A sign-in is the online choice: it clears an earlier Play offline.
+                    if self.settings.dev_offline {
+                        self.settings.dev_offline = false;
+                        self.save_settings();
+                    }
                     if account.is_ely() {
                         self.return_after_ely_login(cx);
                     }
@@ -1212,6 +1218,7 @@ impl Launcher {
                     // Sign-in refuses accounts that don't own the game.
                     self.owner = Some(true);
                     self.owner_screen_open = false;
+                    self.wizard_signed_in();
                     self.client_error = None;
                     if !self.settings.owner_notice_seen {
                         self.settings.owner_notice_seen = true;
@@ -1368,16 +1375,18 @@ impl Launcher {
             }
             kretos_launcher::worlds::prune_backups(&instance.home, 5);
         }
+        let offline = self.settings.dev_offline;
         let tx = self.tx.clone();
         std::thread::spawn(move || {
             let log = |line: String| {
                 let _ = tx.send(Msg::Line(Job::Client, line));
             };
-            let cmd = backend::java_game(&instance, server.as_deref(), &log).map(|mut cmd| {
-                let vars = instance.vars(cmd.get_program());
-                cmd.envs(vars.iter().map(|(k, v)| (k, v)));
-                (kretos_launcher::launch::wrap(cmd, &instance.launch), vars)
-            });
+            let cmd =
+                backend::java_game(&instance, server.as_deref(), offline, &log).map(|mut cmd| {
+                    let vars = instance.vars(cmd.get_program());
+                    cmd.envs(vars.iter().map(|(k, v)| (k, v)));
+                    (kretos_launcher::launch::wrap(cmd, &instance.launch), vars)
+                });
             let _ = tx.send(Msg::JavaGame(instance.id, instance.home, cmd));
         });
     }
@@ -2940,10 +2949,10 @@ impl Launcher {
                     .child(dismiss),
             );
         }
-        page = page.child(self.home_tabs(rows, cx));
         if let Some(e) = self.client_error.clone() {
             page = page.child(notice(e, &t));
         }
+        page = page.child(self.home_tabs(rows, cx));
         if let Some(crash) = self.crash.clone() {
             page = page.child(self.crash_notice(crash, cx));
         }
@@ -4016,14 +4025,16 @@ impl Render for Launcher {
                 root = root.child(viewer);
             }
         }
-        if self.asking_consent() {
-            root = root.child(self.consent_screen(cx));
-        }
+        // Overlays in layers: the first-run wizard, the sign-in screen over it, and the data
+        // question above both until it is answered.
         if self.wizard.open {
             root = root.child(self.wizard_page(cx));
         }
         if self.asking_owner() {
             root = root.child(self.owner_screen(cx));
+        }
+        if self.asking_consent() {
+            root = root.child(self.consent_screen(cx));
         }
         if let Some(opening) = &self.opening {
             // The wordmark arrives letter by letter, then gives way to the launcher; a click or
