@@ -31,6 +31,7 @@ GitHub: https://github.com/KREETOS/KRETOS-LAUNCHER
 | Crash assistant: plain reason + fix button from `latest.log` / crash report | `launcher/src/main.rs` |
 | Discord Rich Presence: "In the launcher" while the launcher is open, "Playing Minecraft {version}" with elapsed time while a game runs; `KRETOS_DISCORD_APP_ID` sets the application, `KRETOS_NO_DISCORD=1` turns it off | `launcher/src/discord.rs`, `launcher/src/main.rs` |
 | Launcher never self-updates (protects local patches) | `launcher/src/backend.rs` |
+| Windows per-user setup shipped as `KRETOS-LAUNCHER-Setup.exe` (no administrator, Start menu shortcut, Uninstall entry) | `launcher/src/installer.rs`, `launcher/src/setup_page.rs`, `.github/workflows/launcher.yml` |
 | `version list` / `version download <id>` CLI, with SHA-1 checks and authorization gate | `launcher/src/cli.rs`, `launcher/src/minecraft_versions.rs` |
 
 ## Paths (Windows)
@@ -39,6 +40,17 @@ GitHub: https://github.com/KREETOS/KRETOS-LAUNCHER
 - Launcher data: `C:\Users\Admin\AppData\Roaming\KRETOS LAUNCHER` (old `horizon-launcher` moved here on first start)
 - Minecraft files: `%APPDATA%\KRETOS LAUNCHER\minecraft\`
 - Instances and saves: `%APPDATA%\KRETOS\` (old `horizon` moved here on first start)
+
+## Download (Windows)
+
+Players download **KRETOS LAUNCHER** from the Releases page:
+
+<https://github.com/KREETOS/KRETOS-LAUNCHER/releases/latest/download/KRETOS-LAUNCHER-Setup.exe>
+
+The setup installs for the current Windows account into
+`%LOCALAPPDATA%\Programs\KRETOS LAUNCHER`, adds the Start menu shortcut and the
+Uninstall entry, needs no administrator, and starts the installed launcher. The
+portable `kretos-launcher.exe` also runs by itself.
 
 ## Rebuild
 

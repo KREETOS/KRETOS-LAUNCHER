@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kkerneldev/Elyhorizon/releases"><b>Download installer</b></a> ·
+  <a href="https://github.com/KREETOS/KRETOS-LAUNCHER/releases/latest/download/KRETOS-LAUNCHER-Setup.exe"><b>Download KRETOS LAUNCHER</b></a> ·
   <a href="docs/elyby-account.md"><b>Ely.by setup</b></a> ·
   <a href="docs/elyhorizon-releases.md"><b>Build a release</b></a> ·
   <a href="https://github.com/kkerneldev/Elyhorizon/issues"><b>Report an issue</b></a> ·

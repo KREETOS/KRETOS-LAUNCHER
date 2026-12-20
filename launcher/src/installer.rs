@@ -23,7 +23,7 @@ use winreg::RegKey;
 pub const APP_NAME: &str = "KRETOS LAUNCHER";
 const BINARY: &str = "kretos-launcher.exe";
 const PUBLISHER: &str = "KRETOS";
-const ABOUT_URL: &str = "https://playhorizon.dev";
+const ABOUT_URL: &str = "https://github.com/KREETOS/KRETOS-LAUNCHER";
 const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\KRETOSLauncher";
 const OWN_KEY: &str = r"Software\KRETOS\Launcher";
 const ASIDE_PREFIX: &str = "kretos-launcher-uninstall-";
