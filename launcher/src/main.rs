@@ -14,6 +14,7 @@ mod console_page;
 mod cull;
 mod datapacks_page;
 mod dev_options;
+mod discord;
 mod ely_page;
 mod export_page;
 mod frame;
@@ -650,6 +651,8 @@ impl Launcher {
             sky_wake: None,
             scale: window.scale_factor(),
         };
+        discord::start();
+        discord::in_menus();
         this.reload_instances();
         // Java-only build: if the remembered instance is one of the hidden KRETOS ones,
         // fall back to a Java instance so Home opens on something playable.
@@ -943,6 +946,18 @@ impl Launcher {
                     });
                     match spawned {
                         Ok(r) => {
+                            let version = self
+                                .instances
+                                .list
+                                .iter()
+                                .find(|i| i.id == id)
+                                .or_else(|| self.selected_instance())
+                                .and_then(|i| i.java.as_ref())
+                                .map(|j| j.minecraft.clone())
+                                .or_else(|| self.launcher_version().cloned());
+                            if let Some(version) = version {
+                                discord::playing(&version);
+                            }
                             self.client = Some(r);
                             self.client_home = Some(home);
                             self.client_run = Some((id, Instant::now()));
@@ -1043,6 +1058,15 @@ impl Launcher {
                         self.client_home = cmd.get_current_dir().map(|d| d.to_path_buf());
                         match backend::spawn(Job::Client, cmd, self.tx.clone()) {
                             Ok(r) => {
+                                let version = run
+                                    .as_deref()
+                                    .and_then(|id| self.instances.list.iter().find(|i| i.id == id))
+                                    .and_then(|i| i.java.as_ref())
+                                    .map(|j| j.minecraft.clone())
+                                    .or_else(|| self.launcher_version().cloned());
+                                if let Some(version) = version {
+                                    discord::playing(&version);
+                                }
                                 self.client = Some(r);
                                 self.client_run = run.map(|id| (id, Instant::now()));
                                 self.step_aside(cx);
@@ -1123,6 +1147,7 @@ impl Launcher {
                             });
                         }
                         Job::Client => {
+                            discord::in_menus();
                             self.client = None;
                             self.come_back(cx);
                             // The game saved: last played, sizes and pictures changed.
@@ -4173,6 +4198,7 @@ actions!(kretos_launcher, [Quit, CloseWindow]);
 /// exit. A game that is running keeps running. Cmd+Q goes through here too.
 fn shut_down(cx: &mut App) {
     servers_page::stop_on_quit();
+    discord::stop();
     telemetry::send_before_exit();
     cx.quit()
 }

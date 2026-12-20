@@ -29,6 +29,7 @@ GitHub: https://github.com/KREETOS/KRETOS-LAUNCHER
 | Update badge on Java Home with one-click Update all | `launcher/src/main.rs`, `launcher/src/mods_page.rs` |
 | First-run setup wizard (version → Ely.by/Microsoft/Offline account → instance), replayable from Settings | `launcher/src/wizard.rs`, `launcher/src/main.rs` |
 | Crash assistant: plain reason + fix button from `latest.log` / crash report | `launcher/src/main.rs` |
+| Discord Rich Presence: "In the launcher" while the launcher is open, "Playing Minecraft {version}" with elapsed time while a game runs; `KRETOS_DISCORD_APP_ID` sets the application, `KRETOS_NO_DISCORD=1` turns it off | `launcher/src/discord.rs`, `launcher/src/main.rs` |
 | Launcher never self-updates (protects local patches) | `launcher/src/backend.rs` |
 | `version list` / `version download <id>` CLI, with SHA-1 checks and authorization gate | `launcher/src/cli.rs`, `launcher/src/minecraft_versions.rs` |
 
@@ -58,6 +59,23 @@ Toolchain: Rust 1.100, Python 3.14, Temurin JDK 25, Visual Studio C++ tools.
 - **Rust Edition (Horizon):** disabled in this fork. The Rust tab, built-in
   Horizon instances and Rust version installs are hidden, so only Java Edition
   is offered. The Rust source is kept so upstream changes still merge.
+
+## Discord Rich Presence
+
+While the launcher is open, the player's Discord profile shows **KRETOS LAUNCHER**
+("In the launcher"); while a Minecraft game runs it shows the Minecraft version and
+a timer that starts when the game starts. It clears when the game closes and the
+launcher quits. The launcher speaks Discord's local IPC directly and retries when
+Discord starts later.
+
+1. Create an application named **KRETOS LAUNCHER** at
+   <https://discord.com/developers/applications> and upload its icon.
+2. Copy its Application ID into `DISCORD_APP_ID` in `launcher/src/discord.rs`, or set
+   `KRETOS_DISCORD_APP_ID` when building.
+3. Rebuild the launcher.
+
+`KRETOS_NO_DISCORD=1` turns presence off for one run. The older `HORIZON_NO_DISCORD=1`
+and `HORIZON_DISCORD_IPC_DIR` are still accepted.
 
 ## Git
 
