@@ -174,12 +174,7 @@ impl Launcher {
                 "· {}",
                 trf("{count} playing now", &[("count", &thousands(count))])
             );
-            let url = telemetry::stats_url(&self.links.website);
-            link("playing-now", label).on_click(move |_: &ClickEvent, _, cx| {
-                if let Some(url) = &url {
-                    cx.open_url(url);
-                }
-            })
+            div().child(label)
         });
         let official = self.official_players.map(|count| {
             link(
