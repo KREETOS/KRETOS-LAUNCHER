@@ -145,32 +145,35 @@ impl Launcher {
     pub(crate) fn consent_screen(&mut self, cx: &mut Context<Self>) -> Stateful<Div> {
         let t = self.theme;
         let draft = self.collection.draft;
-        let rows = telemetry::SWITCHES.iter().map(|&(kind, name, what)| {
-            let on = draft.allows(kind);
-            div()
-                .flex()
-                .items_start()
-                .gap(px(16.))
-                .py(px(10.))
-                .border_b_1()
-                .border_color(t.rule)
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .flex_1()
-                        .min_w_0()
-                        .gap(px(2.))
-                        .child(text(theme::UI).text_color(t.ink).child(tr(name)))
-                        .child(text(theme::CAPTION).text_color(t.muted).child(tr(what))),
-                )
-                .child(switch(kind_id("ask", kind), on, &t).on_click(cx.listener(
-                    move |this, _: &ClickEvent, _, cx| {
-                        this.collection.draft.set(kind, !on);
-                        cx.notify();
-                    },
-                )))
-        });
+        let rows = telemetry::SWITCHES
+            .iter()
+            .filter(|(kind, _, _)| *kind != DataKind::Benchmark)
+            .map(|&(kind, name, what)| {
+                let on = draft.allows(kind);
+                div()
+                    .flex()
+                    .items_start()
+                    .gap(px(16.))
+                    .py(px(10.))
+                    .border_b_1()
+                    .border_color(t.rule)
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_w_0()
+                            .gap(px(2.))
+                            .child(text(theme::UI).text_color(t.ink).child(tr(name)))
+                            .child(text(theme::CAPTION).text_color(t.muted).child(tr(what))),
+                    )
+                    .child(switch(kind_id("ask", kind), on, &t).on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            this.collection.draft.set(kind, !on);
+                            cx.notify();
+                        },
+                    )))
+            });
         let viewing = self.collection.view.is_some();
         // The body scrolls inside the card, so the answers stay at its foot however short the
         // window and however long what would be sent.
@@ -273,7 +276,15 @@ impl Launcher {
         let t = self.theme;
         let consent = self.collection.consent.clone();
         let mut list = div().flex().flex_col().border_t_1().border_color(t.rule);
-        for (i, &(kind, name, what)) in telemetry::SWITCHES.iter().enumerate() {
+        let shown = telemetry::SWITCHES
+            .iter()
+            .filter(|(kind, _, _)| *kind != DataKind::Benchmark)
+            .count();
+        for (i, &(kind, name, what)) in telemetry::SWITCHES
+            .iter()
+            .filter(|(kind, _, _)| *kind != DataKind::Benchmark)
+            .enumerate()
+        {
             let on = !consent.needs_asking() && consent.choices.allows(kind);
             let toggle = switch(kind_id("data", kind), on, &t).on_click(cx.listener(
                 move |this, _: &ClickEvent, _, cx| {
@@ -296,7 +307,7 @@ impl Launcher {
             ));
         }
         list = list.child(index_row(
-            telemetry::SWITCHES.len() + 1,
+            shown + 1,
             tr(telemetry::PING_NAME),
             Some(div().child(tr(telemetry::PING)).into_any_element()),
             Some(always_on(&t).into_any_element()),
@@ -363,7 +374,7 @@ impl Launcher {
                 })),
             );
         list = list.child(index_row(
-            telemetry::SWITCHES.len() + 2,
+            shown + 2,
             tr("Your data"),
             Some(
                 div()
